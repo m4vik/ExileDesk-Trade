@@ -153,7 +153,7 @@ export default function SettingsView({ currencies, onSaved }) {
 }
 
 // Beta (dev) update channel opt-in — desktop only. On beta, the app auto-updates to pre-release
-// `-beta.N` builds AND enables diagnostics telemetry so we can debug packaged behavior remotely.
+// `-beta.N` builds AND turns on extra diagnostics, written to the local log only (nothing leaves the PC).
 // Stable users never see beta releases (they're GitHub pre-releases). No-op in the web build.
 function BetaChannelToggle() {
   const desk = isDesktop ? window.poe2desktop : null
@@ -171,12 +171,12 @@ function BetaChannelToggle() {
     <div style={{ marginBottom: 12 }}>
       <div className="check">
         <Toggle checked={!!st?.beta} onChange={toggle} disabled={st?.locked}
-                label="Beta updates (dev channel + diagnostics telemetry)" />
+                label="Beta updates (pre-release builds + extra local diagnostics)" />
       </div>
       <p className="hint">
         {st?.locked
           ? 'This is a beta build — reinstall a stable release to leave the beta channel.'
-          : 'Opt in to pre-release builds and send diagnostics so issues can be debugged remotely.'}
+          : 'Opt in to pre-release builds. Extra diagnostics go to the local log only — nothing is sent anywhere.'}
       </p>
     </div>
   )

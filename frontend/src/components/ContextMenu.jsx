@@ -25,6 +25,16 @@ export default function ContextMenu({ at, items, onClose }) {
     return () => { window.removeEventListener('mousedown', down, true); window.removeEventListener('keydown', esc, true); window.removeEventListener('scroll', onClose, true); window.removeEventListener('blur', onClose) }
   }, [onClose])
 
+  // The submenu sits beside its item (absolute, inside the fixed menu); nudge it up / to the left side
+  // when it would run past the window edge.
+  const keepOnScreen = (el) => {
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (r.right > window.innerWidth - 8) el.classList.add('flip-x')
+    const over = r.bottom - (window.innerHeight - 8)
+    if (over > 0) el.style.top = `${-6 - Math.min(over, r.top - 8)}px`
+  }
+
   const live = items.filter(i => !i.sep)
   const run = (it) => {
     if (!it || it.disabled) return;
@@ -63,7 +73,7 @@ export default function ContextMenu({ at, items, onClose }) {
             {it.key && <span className="ctx-key">{it.key}</span>}
             {it.children && <span className="ctx-more">▸</span>}
             {it.children && sub === i && (
-              <div className="ctx-menu ctx-sub" role="menu">
+              <div className="ctx-menu ctx-sub" role="menu" ref={keepOnScreen}>
                 {it.children.length === 0 && <div className="ctx-item disabled">No groups yet</div>}
                 {it.children.map((c, j) => (
                   <div key={c.id || c.label} role="menuitem" tabIndex={-1}

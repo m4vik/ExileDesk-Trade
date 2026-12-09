@@ -1,10 +1,10 @@
 {
-  "name": "poe2-dashboard-desktop",
-  "productName": "Arbiter",
-  "version": "0.3.19-beta.1",
-  "description": "Exchange-loop dashboard for Path of Exile 2 — desktop app",
+  "name": "exiledesk-trade",
+  "productName": "ExileDesk Trade",
+  "version": "0.4.0",
+  "description": "ExileDesk Trade — Path of Exile 2 trading desk (fork of Arbiter by Shazambom)",
   "main": "src/main.js",
-  "author": "Shazambom",
+  "author": "m4vik",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -17,8 +17,7 @@
     "dist:mac:all": "npm run build:backend && npm run dist:mac",
     "smoke:mac": "node scripts/smoke-packaged.mjs",
     "profile": "node ../ops/profile.mjs",
-    "profile:quick": "node ../ops/profile.mjs --quick",
-    "publish": "./publish-github.sh"
+    "profile:quick": "node ../ops/profile.mjs --quick"
   },
   "devDependencies": {
     "electron": "^45.4.1",
@@ -42,8 +41,8 @@
     "tar": "^8.1.4"
   },
   "build": {
-    "appId": "com.shazambom.poe2dashboard",
-    "productName": "Arbiter",
+    "appId": "com.m4vik.exiledesktrade",
+    "productName": "ExileDesk Trade",
     "directories": {
       "output": "release"
     },
@@ -64,8 +63,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "Shazambom",
-        "repo": "shazam-poe2-dashboard"
+        "owner": "m4vik",
+        "repo": "ExileDesk-Trade"
       }
     ],
     "mac": {
@@ -74,7 +73,8 @@
         "dmg"
       ],
       "category": "public.app-category.games",
-      "identity": "-"
+      "identity": "-",
+      "artifactName": "ExileDesk-Trade-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -90,14 +90,17 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "artifactName": "ExileDesk-Trade-${version}-win-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "runAfterFinish": true,
       "include": "build/installer.nsh",
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "ExileDesk-Trade-Setup-${version}.${ext}",
+      "shortcutName": "ExileDesk Trade",
+      "uninstallDisplayName": "ExileDesk Trade"
     },
     "extraResources": [
       {
@@ -115,6 +118,12 @@
         ]
       }
     ],
-    "npmRebuild": false
+    "npmRebuild": false,
+    "executableName": "ExileDeskTrade"
+  },
+  "homepage": "https://github.com/m4vik/ExileDesk-Trade",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/m4vik/ExileDesk-Trade.git"
   }
 }

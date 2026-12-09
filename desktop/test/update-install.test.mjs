@@ -2,7 +2,7 @@
 // timeline: quitAndInstall must flush workspace, finish stopAll (blocking uiohook thread join +
 // diagnostic timers + backend), and close every BrowserWindow cleanly BEFORE spawning the NSIS
 // installer, and installer.nsh must wait for Arbiter.exe to exit cleanly on silent /S updates
-// instead of immediately running `taskkill /F /T /IM "Arbiter.exe"` into a live GPU process.
+// instead of immediately running `taskkill /F /T /IM "ExileDeskTrade.exe"` into a live GPU process.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
@@ -15,7 +15,7 @@ const icondiag = await import('../src/icondiag.js')
 const modsdiag = await import('../src/modsdiag.js')
 
 const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
-const nshSrc = readFileSync(new URL('../build/installer.nsh', import.meta.url), 'utf8')
+const nshSrc = readFileSync(new URL('../build/installer.nsh', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 function fakeWindow(closeDelayMs = 20) {
   const ee = new EventEmitter()
@@ -128,10 +128,10 @@ test('installer.nsh waits for Arbiter.exe to exit cleanly during silent /S updat
   const preInit = expandNshMacro(nshSrc, 'preInit')
   assert.ok(preInit, 'preInit macro must exist')
   const firstIfSilent = preInit.indexOf('IfSilent')
-  const arbiterKill = preInit.indexOf('taskkill /F /T /IM "Arbiter.exe"')
+  const arbiterKill = preInit.indexOf('taskkill /F /T /IM "ExileDeskTrade.exe"')
   assert.ok(firstIfSilent !== -1, 'preInit must branch on IfSilent')
   assert.ok(arbiterKill > firstIfSilent, 'Arbiter.exe force-kill must NOT run before IfSilent graceful wait')
-  assert.match(preInit, /wait_arbiter_loop[\s\S]*tasklist[\s\S]*Arbiter\.exe[\s\S]*Sleep\s+250/)
+  assert.match(preInit, /wait_arbiter_loop[\s\S]*tasklist[\s\S]*ExileDeskTrade.exe[\s\S]*Sleep\s+250/)
 })
 
 test('installer.nsh interactive installs send graceful WM_CLOSE and wait before any Arbiter.exe force-kill (#1)', () => {
@@ -142,11 +142,11 @@ test('installer.nsh interactive installs send graceful WM_CLOSE and wait before 
     'interactive branch must send graceful WM_CLOSE + wait, never jump straight to force-kill',
   )
   // Must send non-forced taskkill (WM_CLOSE) before the wait loop and before any /F kill or Stop-Process -Force.
-  const gracefulClose = preInit.search(/taskkill\s+\/IM\s+"Arbiter\.exe"/)
+  const gracefulClose = preInit.search(/taskkill\s+\/IM\s+"ExileDeskTrade.exe"/)
   const waitLoop = preInit.search(/wait_arbiter_loop/)
-  const forceKill = preInit.indexOf('taskkill /F /T /IM "Arbiter.exe"')
+  const forceKill = preInit.indexOf('taskkill /F /T /IM "ExileDeskTrade.exe"')
   const psForce = preInit.indexOf('Stop-Process -Force')
-  assert.ok(gracefulClose !== -1, 'interactive path must request graceful WM_CLOSE via `taskkill /IM "Arbiter.exe"` (no /F)')
+  assert.ok(gracefulClose !== -1, 'interactive path must request graceful WM_CLOSE via `taskkill /IM "ExileDeskTrade.exe"` (no /F)')
   assert.ok(waitLoop > gracefulClose, 'graceful close must precede the wait loop')
   assert.ok(forceKill > waitLoop, 'force-kill fallback must only run after the wait loop expires')
   assert.ok(psForce > forceKill, 'interactive PowerShell self-heal must run only after Arbiter.exe has exited')
@@ -163,9 +163,9 @@ test('installer.nsh defines customCheckAppRunning so uninstalling a running Arbi
   const customCheck = expandNshMacro(nshSrc, 'customCheckAppRunning')
   assert.ok(customCheck, 'installer.nsh must define !macro customCheckAppRunning to replace electron-builder 1.3s force-kill')
   assert.ok(customCheck.includes('taskkill /F /T /IM "poe2arb-backend.exe"'), 'uninstaller must stop backend so it cannot lock $INSTDIR')
-  const gracefulClose = customCheck.search(/taskkill\s+\/IM\s+"Arbiter\.exe"/)
+  const gracefulClose = customCheck.search(/taskkill\s+\/IM\s+"ExileDeskTrade.exe"/)
   const waitLoop = customCheck.search(/wait_arbiter_loop/)
-  const forceKill = customCheck.indexOf('taskkill /F /T /IM "Arbiter.exe"')
+  const forceKill = customCheck.indexOf('taskkill /F /T /IM "ExileDeskTrade.exe"')
   assert.ok(gracefulClose !== -1, 'customCheckAppRunning must request graceful WM_CLOSE before force-kill')
   assert.ok(waitLoop > gracefulClose, 'customCheckAppRunning must wait after requesting graceful close')
   assert.ok(forceKill > waitLoop, 'customCheckAppRunning must only force-kill after the 8s wait loop')

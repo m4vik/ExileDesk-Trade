@@ -28,10 +28,12 @@ interface Window {
       stopSearch: DesktopCall<[string]>
       modLookup: DesktopCall<[unknown]>
       modItem: DesktopCall
-      teleport: DesktopCall<[string]>
+      teleport: DesktopCall<[string, string?]>
       uniques: DesktopCall
       priceQuery: DesktopCall<[unknown]>
       onPing: DesktopSubscription
+      onPingRaw: DesktopSubscription
+      onHotkeyTeleport: DesktopSubscription
       onEngineState: DesktopSubscription
       onSearchState: DesktopSubscription
       onEngineError: DesktopSubscription
@@ -47,7 +49,6 @@ interface Window {
     dev: { ee2Item: DesktopCall<[unknown]>; clientLogLine: DesktopCall<[string]> }
     diag: { log: DesktopCall<[string, string]> }
     clipboard: { classify: DesktopCall }
-    feedback: { package: DesktopCall; drag: DesktopCall<[string]>; reveal: DesktopCall<[string]>; discord: DesktopCall }
     hotkey: { get: DesktopCall; set: DesktopCall<[string]> }
   }
 }

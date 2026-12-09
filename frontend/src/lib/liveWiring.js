@@ -4,7 +4,9 @@ import { usePings } from './pingStore.js'
 import { useWorkspace, loadWorkspace } from './workspaceStore.js'
 import { toast, bus } from './api.js'
 import { unlockSound } from './ping-sound.js'
-import { notify } from './notifications.js'
+import { notify, playAlert } from './notifications.js'
+import { alertFor, folderOf } from './folderLive.js'
+import { iconUrl } from './icons.js'
 import './nav.js'
 import { hasTradeEngine as isDesktop } from './session.js'
 import { flatten } from './tree.js'
@@ -16,9 +18,15 @@ const PING_TTL = 10000   // top-right ping banner auto-dismisses after 10s (or w
 // store entry plus a `notify('live', …)` — banner in the app's one toast stack (newest ping replaces
 // the last, with a jump-to-Live action), sound, OS notification — each gated by Settings →
 // Notifications. Inert on web.
-const alertPing = (p, goLive) => notify('live', {
-  id: 'live-ping', ttl: PING_TTL, tag: p.pingId,
-  title: `Ping: ${p.item?.name || 'item'}`,
+// The ping's search's inherited folder alert (tone / mute / OS) and its folder's name.
+const alertOf = (itemId) => alertFor(useWorkspace.getState().tree, itemId)
+export const folderNameOf = (itemId) => folderOf(useWorkspace.getState().tree, itemId)?.name || ''
+const itemLabel = (p) => p.item?.name || p.item?.typeLine || 'item'
+
+// sound: false when the raw ping already played it (the normal desktop path).
+const alertPing = (p, goLive, sound = true) => notify('live', {
+  id: 'live-ping', ttl: PING_TTL, tag: p.pingId, alert: alertOf(p.itemId), sound,
+  title: `Ping: ${itemLabel(p)}${folderNameOf(p.itemId) ? ` · ${folderNameOf(p.itemId)}` : ''}`,
   body: p.price ? `${p.price.amount} ${p.price.currency} · ${p.online}` : p.online,
   node: bannerEl(p, () => { bus.emit({ id: 'live-ping', dismiss: true }); goLive?.() }),
   onOpen: () => goLive?.(),
@@ -45,20 +53,39 @@ export function useLiveWiring(goLive) {
     if (!isDesktop) return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
 
     const st = usePings.getState()
+    // Sound first: the engine reports a socket's 'new ids' before it fetches the listings. Searches
+    // whose ids arrived within the last few seconds already sounded; the detailed ping stays silent.
+    const sounded = new Map()   // itemId -> at
+    const offRaw = window.poe2desktop.trade.onPingRaw?.((r) => {
+      if (!r?.itemId) return
+      sounded.set(r.itemId, Date.now())
+      playAlert('live', alertOf(r.itemId))
+    })
     const offPing = window.poe2desktop.trade.onPing((p) => {
       const before = usePings.getState().pings.length
       st.addPing(p)
       const after = usePings.getState().pings.length
       if (after === before) return   // deduped — don't re-alert
 
-      alertPing(p, goLive)
+      const at = sounded.get(p.itemId)
+      alertPing(p, goLive, !(at && Date.now() - at < 15000))
+    })
+    // The in-game travel hotkey: mirror its outcome on the ping's button; say so when there was nothing to do.
+    const offHotkey = window.poe2desktop.trade.onHotkeyTeleport?.((r) => {
+      const ps = usePings.getState()
+      if (r?.pingId) ps.setTravel(r.pingId, r.ok === null ? 'sending' : r.ok ? 'ok' : r.reason === 'rate' ? 'rate' : r.status ? 'gone' : 'error')
+      if (r?.ok === false) {
+        const msg = r.reason === 'none' ? 'No fresh ping to travel to' : r.reason === 'rate' ? `Travel rate-limited, retry in ${r.retryAfter || 30}s` : 'Travel failed: sold or contested'
+        toast(msg, false)
+        notify('live', { title: msg, body: 'Travel hotkey', tag: 'hotkey-travel', sound: false })   // OS notification when Settings has it on
+      }
     })
     const offEngine = window.poe2desktop.trade.onEngineState((e) => usePings.getState().setEngine(e))
     // Per-search connection state (live / auth / reconnecting / error) drives the Live button
     // label, so an expired session or a dropped socket is visible instead of a stuck "Live …".
     const offSearch = window.poe2desktop.trade.onSearchState((s) => usePings.getState().setSearchState(s))
-    const offErr = window.poe2desktop.trade.onEngineError((e) => { if (e?.message) toast(e.message, false) })
-    return () => { offPing?.(); offEngine?.(); offSearch?.(); offErr?.(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
+    const offErr = window.poe2desktop.trade.onEngineError((e) => { if (e?.message && !e.quiet) toast(e.message, false) })
+    return () => { offRaw?.(); offHotkey?.(); offPing?.(); offEngine?.(); offSearch?.(); offErr?.(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
   }, [goLive])
 }
 
@@ -124,8 +151,9 @@ function bannerEl(p, onOpen) {
   const h = React.createElement
   return h('div', { className: 'ping-banner' },
     h('span', { className: `pb-dot ${p.online}` }),
+    p.item?.icon ? h('img', { className: 'pb-icon', src: iconUrl(p.item.icon), alt: '', width: 28, height: 28 }) : null,
     h('div', { className: 'pb-main' },
-      h('div', { className: 'pb-name' }, `Ping: ${p.item?.name || p.item?.typeLine || 'item'}`),
-      h('div', { className: 'pb-sub muted' }, p.price ? `${p.price.amount} ${p.price.currency} · ${p.online}` : p.online)),
+      h('div', { className: 'pb-name' }, `Ping: ${itemLabel(p)}`),
+      h('div', { className: 'pb-sub muted' }, [p.price ? `${p.price.amount} ${p.price.currency}` : null, p.online, folderNameOf(p.itemId) || null].filter(Boolean).join(' · '))),
     h('button', { className: 'btn small primary pb-go', onClick: onOpen }, 'Open'))
 }

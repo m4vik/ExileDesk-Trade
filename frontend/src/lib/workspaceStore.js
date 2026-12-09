@@ -450,6 +450,27 @@ export const useWorkspace = create((set, get) => ({
     if (ids.size) { set(s => ({ tree: mapAll(s.tree, n => (ids.has(n.id) ? { ...n, armed: false } : n)) })); persist(get, set) }
     return ids.size
   },
+  // Arm `on` and disarm `off` (search ids) in ONE mutation — a folder chip toggle or "Replace others"
+  // is one save and one engine reconcile, never a half-applied set. Returns { armed, disarmed }.
+  setArmed: (on = [], off = []) => {
+    if (get().loadError) return { armed: 0, disarmed: 0 }
+    const up = new Set(on), down = new Set(off)
+    let armed = 0, disarmed = 0
+    const tree = mapAll(get().tree, n => {
+      if (n.kind !== 'search') return n
+      if (up.has(n.id) && !n.armed && n.slug) { armed++; return { ...n, armed: true } }
+      if (down.has(n.id) && n.armed) { disarmed++; return { ...n, armed: false } }
+      return n
+    })
+    if (armed || disarmed) { set({ tree }); persist(get, set) }
+    return { armed, disarmed }
+  },
+  // Live → "Stop all": every armed search, any folder.
+  disarmAll: () => {
+    if (get().loadError) return 0
+    const ids = flatten(get().tree, x => x.kind === 'search' && x.armed).map(x => x.id)
+    return get().setArmed([], ids).disarmed
+  },
   // Import an exported document: 'merge' appends (ids re-minted on collision), 'replace' swaps the
   // curated tree and keeps the history folder. Never touches the history rows.
   importWorkspace: (doc, mode = 'merge') => {

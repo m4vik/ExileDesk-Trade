@@ -1,96 +1,47 @@
-# Arbiter — project contract
+# ExileDesk Trade — project contract
 
-## ⛔ HIGHEST-IMPORTANCE RULE — the desktop contract
+ExileDesk Trade is m4vik's fork of [Arbiter](https://github.com/Shazambom/shazam-poe2-dashboard)
+(MIT, © Shazambom): a Path of Exile 2 trading desk — Electron shell + bundled Python backend +
+React UI. Repo: `m4vik/ExileDesk-Trade`. Read [`docs/dev-notes.md`](docs/dev-notes.md) before
+touching code; upstream-era docs are kept in `docs/` for reference and may mention the
+original author's server, Discord and release flow — none of that applies to the fork.
 
-**DESKTOP APPS MAY ONLY CALL THE SERVER FOR UPDATES. NOTHING ELSE.**
+## ⛔ The desktop contract — nothing leaves the machine except updates
 
-The desktop app (Arbiter, `desktop/`) is **fully self-contained**: it ships its own
-backend (PyInstaller binary in `backend-bin/`, bundled via `build.extraResources`) and
-its own local SQLite DB (in the OS user-data dir). Every `/api` request is served by
-that **bundled local backend on 127.0.0.1** — never a remote server.
-
-The **only** permitted outbound calls are the **auto-updater** and, **on the beta/dev channel
-only**, diagnostics telemetry:
-
-- Auto-updater: electron-updater's `github` provider reads `latest*.yml` + installers from
-  **GitHub Releases** (`Shazambom/shazam-poe2-dashboard`, the `desktop-v<ver>` tag GitHub
-  marks "Latest"). No token needed (public repo). See the deploy section below.
-- Telemetry (owner directive 2026-09-16): **every** diagnostic sender — backend spawn/exit,
-  updater, login window, EE2 hooks, sidecar — goes through ONE gate, `diagTelemetryOn()` in
-  `desktop/src/main.js` (beta channel or an unpackaged dev run), via the one sender
-  `desktop/src/telemetry.js` (`installLog`) / `backend/app/devtelemetry.py` (`ARBITER_TELEMETRY`).
-  A **stable** packaged build makes zero telemetry calls. Change what is enabled through that
-  gate; do not add a second sender or a second URL constant.
-
-Consequences to preserve in any change:
-
-- Never route `/api`, session, board, routes, prices, telemetry, etc. to the remote
-  server from a *packaged* desktop build. `launchBackend()`/`backendReady()` in `desktop/src/main.js`
-  are local-only; the only non-local branch is a `!app.isPackaged` DEV convenience
-  (`ARBITER_DEV_BACKEND_URL`).
+- The packaged app is self-contained: it spawns its own backend (`desktop/backend-bin/poe2arb-backend.exe`,
+  PyInstaller) on `127.0.0.1:8210` and keeps its SQLite DBs in the user-data dir
+  (`%APPDATA%/ExileDesk Trade/data`). Every `/api` call goes to that local backend.
+- Outbound calls allowed: pathofexile.com / poecdn (game data, trade, exchange digest), the public
+  market-data sources the backend already uses (poe2scout etc.), and the **auto-updater**
+  (electron-updater `github` provider → `m4vik/ExileDesk-Trade` releases).
+- **No telemetry, no feedback upload, no author endpoints.** `desktop/src/telemetry.js` and
+  `backend/app/devtelemetry.py` are kept as the single diagnostics sink but only write to the
+  local log. Don't add a remote sender or a hard-coded host.
 - The pathofexile.com rate budget has ONE owner: the bundled backend (`gateway.Policy`). The
   Electron live-search engine reserves/reports through `POST /api/ratelimits/acquire|observe`
   on loopback (`desktop/src/trade/budget.js`); never re-implement header parsing in JS.
-- Every platform must bundle a backend built **on that platform** (PyInstaller can't
-  cross-compile): macOS backend via `desktop/build-backend.sh` (built locally on the
-  Mac); Windows backend via the GitHub Action (`.github/workflows/release-desktop-win.yml`,
-  which PyInstaller-builds `poe2arb-backend.exe` on `windows-latest` before packaging).
-- Do NOT build the Windows installer locally on the Mac — it would bundle the Mac
-  backend binary. Windows ships through CI only. Mac ships locally. Both platforms build
-  their PyInstaller binaries with the SAME scripts (`desktop/build-backend.sh`,
-  `desktop/build-sidecar.sh`); CI calls them rather than carrying a second invocation.
-- Any new feature that needs data must work against the local backend + local DB
-  (which backfills poe2scout on first run), not the server.
+- On first launch the app copies an existing upstream `%APPDATA%/Arbiter` profile into its own
+  folder (`desktop/src/migrate-userdata.js`); it never modifies the upstream install.
 
-## Releases (the update path — contract)
+## Build & release (Windows)
 
-Apps update from **GitHub Releases** directly; the shazam server is NOT in the update path.
-One release per version, tagged `desktop-v<ver>`, carrying BOTH platforms' assets (Windows built
-in CI, Mac built + uploaded locally). electron-updater's `github` provider resolves off GitHub's
-"Latest release" pointer; the `market-seed-latest` release is a **Pre-release** so it's never
-"Latest". **Asset names must be space-free** (`nsis.artifactName`) or GitHub rewrites spaces to
-dots and the updater 404s.
+- `Build-Exe.cmd` at the repo root does everything: backend (`desktop/build-backend.sh` via Git
+  Bash, incl. its frozen-binary smoke test) → frontend (Vite → `desktop/app-dist`) →
+  electron-builder. Output in `desktop/release/`: `ExileDesk-Trade-Setup-<ver>.exe` (NSIS),
+  `ExileDesk-Trade-<ver>-win-x64.zip` (portable), `latest.yml`.
+- Needs Node 22+, Python 3.12 (`%LOCALAPPDATA%/Programs/Python/Python312`), Git for Windows.
+- To ship an update: bump `desktop/package.json` `version`, run `Build-Exe.cmd`, create a GitHub
+  release tagged `v<ver>` on `m4vik/ExileDesk-Trade` and upload the Setup `.exe`, its `.blockmap`
+  and `latest.yml`. Installed apps pick it up automatically. Asset names must stay space-free.
+- Builds are unsigned (SmartScreen warns on first run). No bundled market seed: the app crawls
+  market history live on first run.
 
-**How to cut a release** (the mechanics, verification, and gotchas): step-by-step in
-[`docs/release-runbook.md`](docs/release-runbook.md) — read its "Before you run" traps first, and **audit every
-deploy afterwards** (step 8), recording any lesson in its "Lessons from deploys". The same before/after rules
-apply to every deploy playbook (web test env, feedback bot, market seed): [`docs/dev-notes.md`](docs/dev-notes.md) →
-"Deploy rules — every playbook"; shorter shape in
-[`docs/dev-notes.md`](docs/dev-notes.md) → "Deploying a desktop release". Shipping is gated on
-authorization (see "Web vs desktop" below).
+## Tests
 
-**A full-sync fallback on the beta channel is a T0 blocker for stable** (owner directive
-2026-09-25): beta clients report it themselves (`[T0]` lines, `devtelemetry.t0`), and
-`publish-github.sh` refuses a stable release while the version's beta line has one or has no
-healthy beta client since the last beta (`ops/t0-check.sh`). See the runbook's "T0 gate".
-
-**A regression gate in `publish-github.sh` stops any release** (owner, 2026-09-30) whose users would see
-a difference (prices, busiest markets, price cards, Market, Hold, loops, the Arbitrage pool, Convert)
-not accepted for that exact version in `ops/regression-accept.txt`. Before-publish checks are enforced
-in the scripts, never only in docs. See the runbook's "Regression gate".
-
-**Tests gate the deploy scripts, not GitHub Actions** (owner directive 2026-09-16):
-`ops/run-tests.sh` (pytest + node tests + style lint) runs at the top of `ops/deploy-web.sh`
-and `desktop/publish-github.sh`, and a red test aborts before any rsync, tag push or upload.
-The only workflow that does real work is the Windows build; keep it that way.
-
-## Verifying the Windows app — telemetry is mandatory
-
-**The user is NOT the tester. If you need to verify behavior in the Windows (or any
-packaged) desktop app, you MUST build telemetry so YOU can see what's happening —
-never ask the user to be your eyes.** This is the ONE sanctioned exception to the
-desktop "server-for-updates-only" contract: a clearly-marked TEMPORARY DEV DIAGNOSTIC,
-kept OUTSIDE contract-clean packages, reporting only what you need (never
-secrets/keystrokes; item text is fine, the server is LAN-only), stripped or gated before a clean
-release.
-
-How (the endpoint, existing `?p=` markers, where to put the file):
-[`docs/dev-notes.md`](docs/dev-notes.md) → "Verifying the packaged Windows app".
-
-## Shazam access — `sshshazambom`
-
-Run every command on shazam through the `sshshazambom` script (`sshshazambom <command>`,
-`sshshazambom sudo …` for root), reads included (owner directive 2026-09-28).
+- Backend: `python -m pytest backend/tests` (with `DATA_DIR=<tmp>` and empty `MARKET_SEED`).
+- Desktop: `cd desktop && npm test`. Frontend: `cd frontend && npx vitest run` and `node --test test/*.mjs`.
+- Known: some upstream tests are macOS/POSIX-only (path handling, watchdog, seed publishing,
+  deleted `ops/` scripts) and fail on Windows; don't treat those as regressions.
 
 ## Debugging
 
@@ -100,7 +51,7 @@ drive the real renderer over CDP (`desktop/scripts/cdp.mjs` / `shot.mjs` / `cons
 validate UI changes against live backend data. A passing `vite build` proves compilation, not
 that the feature renders correctly — always drive the app before claiming a UI change works,
 and drive it **before every commit**. ⚠️ The dev launch uses the SAME data dir as the packaged
-app (`~/Library/Application Support/Arbiter/data`): probe `/api` read-only, exercise writers
+app (`%APPDATA%/ExileDesk Trade/data`): probe `/api` read-only, exercise writers
 through the UI as a user would, never `PUT`/`POST` synthetic payloads at user-data endpoints
 (a write probe once wiped the owner's saved searches; `user.sqlite.bak-N` was the safety net).
 
@@ -122,41 +73,6 @@ hex** — use `var(--token)` in CSS or the `theme.js` export in JS. It's enforce
 token or on colors pasted into JSX. New colors → add a semantic token to `:root`, mirror in
 `theme.js` if JS needs it, then reference the token.
 
-## Web vs desktop
-
-- **⛔ THE WEB IS THE TEST ENVIRONMENT; DESKTOP IS PRODUCTION.** The shazam web app is a
-  **staging/test surface** for cheap iteration and debugging — deploying there is NOT shipping.
-  "Ship" means **publish a desktop release** (the product users auto-update to).
-- **⛔ SHIPPING NEEDS EXPLICIT PER-CHANGE AUTHORIZATION (owner directive 2026-09-15).** Never
-  publish a desktop release on your own. Making the changes the owner asked for, or a prior
-  "ship", or the "always build desktop when shipping" rule, is **NOT** permission to ship the
-  next change. Correct flow: implement → deploy to the **web test env** → **show the
-  verification/testing** → **wait for an explicit "ship"** → only then publish. Do not push a
-  `desktop-v*` tag or run `publish-github.sh` until the owner says ship. (Learned the hard way:
-  auto-shipped 0.2.41/0.2.42 unprompted; owner objected.)
-- **⛔ BUILDING THE DESKTOP APP TO TEST ≠ SHIPPING.** `dist:mac` / running the app locally / the
-  CDP drive-validation are all fine anytime — that's testing, not delivery. **Shipping is only
-  the publish step**: running `publish-github.sh` (it dispatches the Windows CI build into a draft
-  release and publishes it, which creates the `desktop-v*` / beta tag) — or pushing such a tag or
-  publishing such a release by hand. Only that step is gated on authorization.
-- **⛔ A "USER CHECK" ON DESKTOP IS ALWAYS THE PACKAGED TEST BUILD (owner directive 2026-09-15).**
-  When the owner wants to check a change on the desktop app themselves, give them the real
-  **packaged** app — `cd desktop && npm run dist:mac`, then just **launch it in place on this Mac**:
-  `open desktop/release/mac-arm64/Arbiter.app`. No need to wrap or deliver a `.dmg` — it's the same
-  machine (and the DMG is too big to send anyway); only build/deliver a DMG if the owner needs it on
-  another machine. NEVER substitute the dev launch (`npx electron .`), the CDP drive-validation
-  harness, or the web env for a desktop user check — those aren't the packaged artifact users run.
-  This is a test build, NOT a release: building to test ≠ shipping (above), so it needs no ship
-  authorization. (My own CDP drive-validation stays how *I* verify; it is not a user check.)
-- **Two desktop channels — "deploy dev" vs "ship".** A **beta (dev) channel** lets the owner test the
-  packaged app without touching prod. **"deploy dev"** (or "deploy to the dev/beta channel") = publish a
-  `x.y.z-beta.N` **pre-release** (GitHub never marks it "Latest"; emits `beta.yml`/`beta-mac.yml`;
-  diagnostics telemetry ON). Plain **"ship"/"deploy"** = a stable `x.y.z` release (marked "Latest";
-  telemetry OFF). Beta is opt-in per client (Settings → Diagnostics → "Beta updates"), so stable users
-  never receive dev builds. Both still require explicit authorization and the Step-0 snapshot check.
-- **The how-to** — deploying to the web test env, the desktop dev loop, and cutting a release (stable or
-  dev) — lives in [`docs/dev-notes.md`](docs/dev-notes.md) and [`docs/release-runbook.md`](docs/release-runbook.md).
-  This section is the policy; those are the mechanics.
 
 ## Database: user data vs market data
 

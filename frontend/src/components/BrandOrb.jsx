@@ -61,7 +61,7 @@ export default function BrandOrb({ onDone }) {
       className={`brand-logo${running ? ' orb-spin' : ''}`}
       src={ORBS[running ? idx : ANNUL]}
       alt="" width="24" height="24"
-      title={running ? label : 'Arbiter'}
+      title={running ? label : 'ExileDesk Trade'}
       onAnimationIteration={onIter}
       onError={e => { e.currentTarget.style.visibility = 'hidden' }}
     />

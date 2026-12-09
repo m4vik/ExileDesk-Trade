@@ -32,14 +32,14 @@
     IfSilent wait_arbiter_exit_${_ARBITER_STOP_UID} request_arbiter_close_${_ARBITER_STOP_UID}
   request_arbiter_close_${_ARBITER_STOP_UID}:
   !endif
-    nsExec::Exec 'taskkill /IM "Arbiter.exe"'
+    nsExec::Exec 'taskkill /IM "ExileDeskTrade.exe"'
     Pop $0
   !if "${_SKIP_CLOSE_IF_SILENT}" == "1"
   wait_arbiter_exit_${_ARBITER_STOP_UID}:
   !endif
     IntOp $R0 0 + 0
   wait_arbiter_loop_${_ARBITER_STOP_UID}:
-    nsExec::Exec 'cmd /C tasklist /FI "IMAGENAME eq Arbiter.exe" /NH | find /I "Arbiter.exe"'
+    nsExec::Exec 'cmd /C tasklist /FI "IMAGENAME eq ExileDeskTrade.exe" /NH | find /I "ExileDeskTrade.exe"'
     Pop $0
     StrCmp $0 "0" arbiter_still_running_${_ARBITER_STOP_UID} arbiter_exited_${_ARBITER_STOP_UID}
   arbiter_still_running_${_ARBITER_STOP_UID}:
@@ -49,7 +49,7 @@
     Goto wait_arbiter_loop_${_ARBITER_STOP_UID}
 
   kill_arbiter_now_${_ARBITER_STOP_UID}:
-    nsExec::Exec 'taskkill /F /T /IM "Arbiter.exe"'
+    nsExec::Exec 'taskkill /F /T /IM "ExileDeskTrade.exe"'
     Pop $0
 
   arbiter_exited_${_ARBITER_STOP_UID}:
@@ -64,19 +64,13 @@
 !macroend
 
 !macro preInit
-  ; Force-kill legacy app names first, then stop backend + gracefully close/wait on Arbiter.exe.
-  nsExec::Exec 'taskkill /F /T /IM "ShazamDash.exe"'
-  Pop $0
-  nsExec::Exec 'taskkill /F /T /IM "PoE2 Dashboard.exe"'
-  Pop $0
+  ; Stop backend + gracefully close/wait on ExileDeskTrade.exe.
   !insertmacro stopArbiterGracefully 1
-  ; DESTRUCTIVE self-heal (delete stale install dir + uninstall registry + shortcuts) is
-  ; only for repairing a broken INTERACTIVE fresh install. electron-updater runs the update
-  ; installer SILENTLY (/S); doing this deletion mid-update nukes the very install being
-  ; upgraded, so the update aborts and the app just closes without upgrading. Skip it when
-  ; silent — the checks above already release any locks the update needs.
+  ; Fork: release any process still running from OUR install dir (never an upstream Arbiter
+  ; install, which lives elsewhere). The upstream installer also deleted stale install dirs and
+  ; registry entries by name; that was dropped so it can't touch another app's files.
   IfSilent skip_heal_preinit
-  nsExec::Exec "powershell -NoProfile -ExecutionPolicy Bypass -Command $\"$$ErrorActionPreference='SilentlyContinue'; $$dir=Join-Path $$env:LOCALAPPDATA 'Programs\poe2-dashboard-desktop'; Get-Process | Where-Object { $$_.ProcessName -match '^(Arbiter|PoE2 Dashboard|ShazamDash|poe2arb-backend)$$' -or ($$_.Path -and $$_.Path -like (Join-Path $$dir '*')) } | Stop-Process -Force; Start-Sleep -Milliseconds 900; if (Test-Path $$dir) { Remove-Item -LiteralPath $$dir -Recurse -Force }; Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $$_.PSPath).DisplayName -match 'Arbiter|PoE2 Dashboard|ShazamDash' } | Remove-Item -Recurse -Force; foreach ($$n in 'Arbiter','PoE2 Dashboard','ShazamDash') { Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) ($$n+'.lnk')) -Force; Remove-Item (Join-Path ([Environment]::GetFolderPath('StartMenu')) ('Programs\'+$$n+'.lnk')) -Force }$\""
+  nsExec::Exec "powershell -NoProfile -ExecutionPolicy Bypass -Command $\"$$ErrorActionPreference='SilentlyContinue'; $$dir=Join-Path $$env:LOCALAPPDATA 'Programs\exiledesk-trade'; Get-Process | Where-Object { $$_.ProcessName -eq 'ExileDeskTrade' -or ($$_.Path -and $$_.Path -like (Join-Path $$dir '*')) } | Stop-Process -Force; Start-Sleep -Milliseconds 900$\""
   Pop $0
   skip_heal_preinit:
 !macroend

@@ -15,6 +15,8 @@ export const DESTS = [
   { id: 'economy-inflation', section: 'Economy', sub: 'inflation', label: 'Inflation', aka: ['deflation', 'div ex ratio'] },
   { id: 'economy-movers', section: 'Economy', sub: 'movers', label: 'Top movers', aka: ['movers', 'rising', 'pumping', 'positive movers', 'gainers'] },
   { id: 'economy-market', section: 'Economy', sub: 'market', label: 'Market', aka: ['pairs', 'busiest', 'volume'] },
+  { id: 'economy-spreads', section: 'Economy', sub: 'spreads', label: 'Spreads', aka: ['spread', 'spreads', 'margin', 'watch pair', 'bid ask'] },
+  { id: 'economy-uniques', section: 'Economy', sub: 'uniques', label: 'Uniques', aka: ['unique', 'poe2scout', 'item prices'] },
   { id: 'trading-workspace', section: 'Trading', sub: 'workspace', label: 'Workspace', aka: ['trade', 'searches'] },
   { id: 'trading-live', section: 'Trading', sub: 'live', label: 'Live', aka: ['ping', 'live search'] },
   { id: 'trading-regex', section: 'Trading', sub: 'regex', label: 'Regex', aka: ['waystone', 'tablet', 'highlight', 'stash search', 'bulk', 'buy many', 'vendor search'] },
@@ -43,6 +45,8 @@ export const SCREEN_COMMANDS = {
     { id: 'market-pair', label: 'Pick a pair…', target: 'market-pair', act: 'focus', aka: ['chart'] },
     { id: 'market-filter', label: 'Filter markets…', target: 'market-filter', act: 'focus' },
   ],
+  'economy-spreads': [{ id: 'flip-filter', label: 'Filter spreads…', target: 'flip-filter', act: 'focus', aka: ['pair'] }],
+  'economy-uniques': [{ id: 'uniques-filter', label: 'Find a unique…', target: 'uniques-filter', act: 'focus', aka: ['search'] }],
   'trading-workspace': [
     { id: 'ws-new-search', label: 'New search', keys: '⌘N' },
     { id: 'ws-new-group', label: 'New group', keys: '⌘⇧N', aka: ['folder'] },
@@ -67,9 +71,8 @@ export const SCREEN_COMMANDS = {
     { id: 'mods-type', label: 'Item type…', target: 'mods-type', act: 'focus', aka: ['base'] },
     { id: 'mods-paste', label: 'Paste item', target: 'mods-paste', act: 'click' },
   ],
-  settings: [   // Report a problem packages a report as it opens: not the first row
+  settings: [
     { id: 'settings-test-sound', label: 'Test ping sound', target: 'settings-test-sound', act: 'click', aka: ['tone'] },
-    { id: 'send-feedback', label: 'Report a problem…', aka: ['bug', 'feedback'] },
   ],
 }
 

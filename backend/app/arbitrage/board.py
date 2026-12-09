@@ -10,6 +10,7 @@ from .. import (
     cache,
     centrality,
     digest,
+    flip,
     leaguehistory,
     marketseries,
     orderbook,
@@ -427,6 +428,12 @@ def _row(
             trend_num = "exalted"  # poe2scout closes are Exalted whatever the reference
     # change over the window = latest vs the point at (or nearest before) the window start.
     change_pct = marketseries.change_over(trend, window_h * 3600)[1]
+    # How far to trust the number: traded hours behind it and how much they wander. A card priced
+    # from poe2scout dailies or derived through other markets has no exchange hours of its own.
+    if source in ("live", "digest"):
+        conf = flip.confidence([p["v"] for p in trend if p.get("v")], window_h)
+    else:
+        conf = {"label": "few", "points": 0, "volatility": None}
     return {
         "id": c,
         "name": registry.name(c),
@@ -436,6 +443,7 @@ def _row(
         "trend": trend,
         "trend_num": trend_num,
         "change_pct": change_pct,
+        "confidence": conf,
         "pref_num": pref,
         "hub": c in hub_ids,
     }

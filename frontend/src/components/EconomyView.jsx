@@ -7,9 +7,12 @@ import HoldView from './HoldView.jsx'
 const InflationView = lazy(() => import('./InflationView.jsx'))
 const MoversView = lazy(() => import('./MoversView.jsx'))
 const MarketView = lazy(() => import('./MarketView.jsx'))
+const FlipView = lazy(() => import('./FlipView.jsx'))
+const UniquesView = lazy(() => import('./UniquesView.jsx'))
 
 // "Economy" tab (owner's order, 2026-10-08): Hold = stores of value that beat inflation; Inflation = cross-league
-// price trends vs hard-currency anchors; Top movers = the biggest upward swings; Market = top markets / exchange edges.
+// price trends vs hard-currency anchors; Top movers = the biggest upward swings; Market = top markets / exchange edges;
+// Spreads = per-pair spreads + watched pairs; Uniques = poe2scout unique prices.
 const SUBS = subsOf('Economy')
 
 export default function EconomyView({ league, currencies, initialSub = null }) {
@@ -24,6 +27,8 @@ export default function EconomyView({ league, currencies, initialSub = null }) {
         {sub === 'inflation' && <InflationView key={league} league={league} />}
         {sub === 'movers' && <MoversView key={league} />}
         {sub === 'market' && <MarketView key={league} currencies={currencies} />}
+        {sub === 'spreads' && <FlipView key={league} currencies={currencies} />}
+        {sub === 'uniques' && <UniquesView key={league} league={league} />}
       </Suspense>
     </div>
   )

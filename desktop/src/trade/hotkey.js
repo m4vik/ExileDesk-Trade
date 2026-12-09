@@ -1,14 +1,19 @@
-// Global focus hotkey (default Ctrl/Cmd+G). System-wide: raises Arbiter from the
-// background straight onto Trading → Live and focuses the newest ping's button, so the
-// user can act the instant they hear the ping. Re-bindable; fails gracefully if the combo
-// is already taken by another app.
+// Global travel hotkey (default Ctrl/Cmd+G). System-wide: one press travels to the seller's hideout
+// of the freshest live-search ping (engine.hotkeyTeleport) WITHOUT raising the app — the user stays
+// in game. When no action is installed (setAction), it falls back to the old behaviour: raise the
+// window onto Trading → Live with the newest ping's button focused. Re-bindable; fails gracefully if
+// the combo is already taken by another app.
 'use strict'
 const { ignored } = require('../ignored.js')
 const { globalShortcut } = require('electron')
 
 let current = null
+let action = null   // () => void — the travel action; null = focus the window
+
+function setAction(fn) { action = typeof fn === 'function' ? fn : null }
 
 function fire(getWin) {
+  if (action) { try { action() } catch (e) { ignored('hotkey:action', e) } return }
   const w = getWin && getWin()
   if (!w) return
   if (w.isMinimized()) w.restore()
@@ -44,4 +49,4 @@ const hotkeyState = (saved) => ({
 })
 
 function unregisterAll() { try { globalShortcut.unregisterAll() } catch (e) { ignored('hotkey:unregister-all', e) } current = null }
-module.exports = { DEFAULT_HOTKEY, registerHotkey, registeredHotkey, hotkeyState, unregisterAll }
+module.exports = { setAction, fire, DEFAULT_HOTKEY, registerHotkey, registeredHotkey, hotkeyState, unregisterAll }

@@ -16,6 +16,7 @@ import { usePoll } from '../lib/hooks.js'
 import { factorFor, trendIn, valueIn, readable, flipChange } from '../lib/price.js'
 import Rate from './Rate.jsx'
 import AnimatedNumber from '../lib/animatedNumber.js'
+import ConfidenceBadge from './ConfidenceBadge.jsx'
 
 
 const Tile = React.forwardRef(function Tile({ r, num, factor, prices, numOptions, onNum, onRemove, onOpen, index = 0 }, ref) {
@@ -66,7 +67,7 @@ const Tile = React.forwardRef(function Tile({ r, num, factor, prices, numOptions
       </div>
       <Spark points={trend} />
       {/* one caption: when the price last moved; which source gave it stays in the backend (styleguide §0.1) */}
-      <div className="pt-foot muted">{r.age_s != null ? <>{r.source === 'scout' ? 'updated' : 'traded'} {fmt.age(r.age_s)} ago</> : ' '}</div>
+      <div className="pt-foot muted">{r.age_s != null ? <>{r.source === 'scout' ? 'updated' : 'traded'} {fmt.age(r.age_s)} ago</> : ' '}{mid != null && <ConfidenceBadge conf={r.confidence} />}</div>
       {onNum && numOptions.length > 0 && (
         <div className="pt-num-row">priced in{' '}
           <select value={num} onChange={e => onNum(r.id, e.target.value)} title="Currency this card is priced in (defaults to its highest-volume market)">

@@ -19,3 +19,6 @@ desktop/market-seed/
 .venv-lint/
 desktop/test/fixtures/ee2/live/
 .profiles/
+
+# Local UI/UX reference material (not part of the repo)
+docs/reference/

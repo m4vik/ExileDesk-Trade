@@ -968,9 +968,6 @@ input[type=range] { accent-color: var(--gold); }
 .settings-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settings-top .save-state { margin: 0; }
 .bug-btn { flex: none; }
-/* top bar: the Discord mark is the button */
-.discord-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 24px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); background: transparent; transition: color .15s, border-color .15s; }
-.discord-btn:hover { color: var(--ink); border-color: var(--line-strong); }
 .cd-head { display: flex; align-items: center; gap: 10px; }
 .cd-title { font-size: 19px; font-weight: 700; }
 .cd-price { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
@@ -1369,3 +1366,22 @@ code { background: var(--bg); padding: 1px 5px; border-radius: 3px; font-size: 1
 }
 
 
+
+/* ---- live search by folder: the "● 3/7" chip, tree glyphs, ping icons ---- */
+.tree-glyph { display: inline-block; vertical-align: -2px; flex: 0 0 auto; }
+.cur-glyph { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.cur-glyph .cur-img { width: 100%; height: 100%; }
+.ws-node .ws-icon { display: inline-flex; align-items: center; color: var(--ink-2); font-size: inherit; opacity: 1; }
+.ws-node.search .ws-icon { color: var(--muted); }
+.ws-folder-live { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; border-radius: 999px; padding: 0 7px; height: 18px;
+  font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); background: none; border: 1px solid var(--line); cursor: pointer; }
+.ws-folder-live .dot { font-size: 8px; line-height: 1; color: var(--muted); }
+.ws-folder-live:hover { color: var(--ink); border-color: var(--line-strong); }
+.ws-folder-live.on { color: var(--gain); border-color: rgba(var(--gain-rgb),.45); background: rgba(var(--gain-rgb),.08); }
+.ws-folder-live.on .dot { color: var(--gain); }
+.ws-folder-live:focus-visible { outline: 2px solid rgba(var(--accent-rgb),.6); outline-offset: 1px; }
+.ws-muted { display: inline-flex; color: var(--muted); flex: 0 0 auto; }
+.ctx-sub { max-height: min(70vh, 460px); overflow-y: auto; }
+.ping-item-img { display: block; object-fit: contain; }
+.ping-folder { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ping-banner .pb-icon { flex: 0 0 auto; object-fit: contain; }

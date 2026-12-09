@@ -5,8 +5,8 @@ import { isDesktop } from '../lib/session.js'
 // "Download desktop app" button for the web dashboard. Reads the latest GitHub release and
 // links to the OS-specific installer asset, so the link always points at the current version
 // (no hardcoded filename). Hidden inside the desktop app itself.
-const RELEASES = 'https://github.com/Shazambom/shazam-poe2-dashboard/releases/latest'
-const API = 'https://api.github.com/repos/Shazambom/shazam-poe2-dashboard/releases/latest'
+const RELEASES = 'https://github.com/m4vik/ExileDesk-Trade/releases/latest'
+const API = 'https://api.github.com/repos/m4vik/ExileDesk-Trade/releases/latest'
 const osKind = () => {
   const s = (navigator.userAgent + ' ' + (navigator.platform || '')).toLowerCase()
   if (s.includes('win')) return 'win'

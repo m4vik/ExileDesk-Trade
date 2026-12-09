@@ -20,7 +20,10 @@ import threading
 import urllib.request
 from functools import cache
 
-_URL = "http://192.168.1.250:8080/api/installlog?p=sidecar"
+# ExileDesk Trade fork: no destination. The upstream build posted these lines to its author's LAN
+# server; the fork writes them to the local log only and nothing leaves the machine. (Set a URL
+# here only for a collector you run yourself, in a dev build.)
+_URL = ""
 
 
 def enabled() -> bool:
@@ -98,6 +101,9 @@ def _http_opener() -> urllib.request.OpenerDirector:
 
 
 def _post(body: bytes) -> None:
+    if not _URL:
+        logging.getLogger("poe2arb.diag").info("%s", body.decode("utf-8", "replace"))
+        return
     try:
         req = urllib.request.Request(
             _URL, data=body, headers={"Content-Type": "text/plain"}

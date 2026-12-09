@@ -1,6 +1,6 @@
 # Security and privacy
 
-Arbiter is an open-source, local-first desktop app for Path of Exile 2. There is no Arbiter account, no Arbiter backend server, and no analytics or telemetry in stable builds.
+ExileDesk Trade (a fork of Arbiter) is an open-source, local-first desktop app for Path of Exile 2. There is no account, no backend server, and no analytics or telemetry in any build.
 
 ## What runs on your machine
 
@@ -25,14 +25,11 @@ A stable Arbiter install only talks to these external hosts:
 | `web.poecdn.com` | GGG's public hourly Currency Exchange digest and official item/currency icons. |
 | `api.poe2scout.com` | Past-league price history used for cross-league economy charts. |
 | `cdn.poe2db.tw` (and on-demand data refresh hosts `poe2db.tw`, `repoe-fork.github.io`, `ggpk.exposed`, `github.com/poe-tool-dev/dat-schema`) | Currency icon fallback and game/mod/gold-fee reference data when updated. |
-| `github.com` / `objects.githubusercontent.com` | Auto-updater checks against this repository's GitHub Releases (`Shazambom/shazam-poe2-dashboard`). |
-| `discord.gg` | Only if you click the Discord link in the app. |
+| `github.com` / `objects.githubusercontent.com` | Auto-updater checks against this repository's GitHub Releases (`m4vik/ExileDesk-Trade`). |
 
-## Telemetry and feedback bundles
+## Telemetry
 
-- **Stable builds send zero telemetry.** Every diagnostic sender in the app is gated by `diagTelemetryOn()` in [`desktop/src/main.js`](desktop/src/main.js), which is only active on opt-in beta builds or unpackaged dev runs.
-- You may notice a hardcoded LAN address (`http://192.168.1.250:8080`) in [`desktop/src/telemetry.js`](desktop/src/telemetry.js) and [`backend/app/devtelemetry.py`](backend/app/devtelemetry.py). That is the developer's private RFC1918 local-network test server used strictly for opt-in beta diagnostics. It is disabled on stable builds and unreachable over the public internet.
-- **Report a problem** ([`desktop/src/feedback/`](desktop/src/feedback/)) creates a local, redacted, encrypted `.arbiter-report` file on your machine. Nothing is uploaded automatically; you choose whether to share the file.
+- **No build sends telemetry.** The diagnostics sinks ([`desktop/src/telemetry.js`](desktop/src/telemetry.js), [`backend/app/devtelemetry.py`](backend/app/devtelemetry.py)) only write to the local log. The upstream Arbiter's LAN diagnostics endpoint and its "Report a problem" bundle were removed in the fork.
 
 ## Keyboard hook, clipboard, and `Client.txt`
 
@@ -42,14 +39,8 @@ A stable Arbiter install only talks to these external hosts:
 
 ## Build provenance and code signing
 
-- Desktop releases are currently unsigned. Windows installers are built publicly in GitHub Actions ([`.github/workflows/release-desktop-win.yml`](.github/workflows/release-desktop-win.yml)) with every action pinned to a commit SHA, SHA-256 digests published on each GitHub Release, and GitHub Artifact Attestations (`actions/attest-build-provenance`) enabled for releases built after `desktop-v0.3.18`:
-
-  ```sh
-  gh attestation verify Arbiter-Setup-<version>.exe -R Shazambom/shazam-poe2-dashboard
-  ```
-
-- See [`CODE_SIGNING.md`](CODE_SIGNING.md) for current signing status and first-run OS warning steps.
+- Desktop releases are unsigned and built locally with [`Build-Exe.cmd`](Build-Exe.cmd) from public commits of this repository. See [`CODE_SIGNING.md`](CODE_SIGNING.md) for first-run OS warning steps.
 
 ## Reporting a vulnerability
 
-Please do **not** open a public GitHub issue for a security vulnerability or anything involving session cookies. Report it privately using GitHub's **Security -> Report a vulnerability** tab on this repository, or message the maintainer directly via the project Discord (`https://discord.gg/xxEDMkfqJg`).
+Please do **not** open a public GitHub issue for a security vulnerability or anything involving session cookies. Report it privately using GitHub's **Security -> Report a vulnerability** tab on this repository.

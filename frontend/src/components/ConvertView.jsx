@@ -3,7 +3,7 @@ import { api, cleanErr, fmt, toast } from '../lib/api.js'
 import Cur from './Cur.jsx'
 import CurrencyPicker from './CurrencyPicker.jsx'
 import { useCurrencies } from '../lib/icons.js'
-import { Loop } from './RouteSteps.jsx'
+import { Loop, EnterHint } from './RouteSteps.jsx'
 
 // "Convert": cheapest way to turn one currency into another across the exchange graph — an
 // OPEN path, not a profit loop. Lives as a compact panel on the Arbitrage page (its sibling:
@@ -90,6 +90,10 @@ function ConvertView({ currencies, capital }) {
               <span className="gain">· +{fmt.n(beatsDirect)} vs the direct market</span>}
           </div>
           <Loop r={best} />
+          {best.steps?.some(s => s.kind !== 'recipe') && (
+            <p className="muted small" title="The exchange takes whole amounts only — these land at (never above) the market rate">Enter:{' '}
+              {best.steps.map((s, i) => <React.Fragment key={`${s.from}>${s.to}`}>{i > 0 && ' · '}<EnterHint step={s} /></React.Fragment>)}</p>
+          )}
           {direct && best.id !== direct.id && (
             <p className="muted small">Direct market: {fmt.n(direct.out)} {' '}
               <Cur id={want} size={14} />{direct.loss_pct > 0.05 ? ` (${fmt.n(direct.loss_pct, 1)}% lost to rounding)` : ''}.</p>

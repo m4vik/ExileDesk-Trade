@@ -45,11 +45,13 @@ contextBridge.exposeInMainWorld('poe2desktop', {
     stopSearch: (itemId) => ipcRenderer.invoke('trade:stop-search', { itemId }),
     modLookup: (p) => ipcRenderer.invoke('mods:lookup', p),   // Mods tab: a family's stat ids + the pool's category
     modItem: () => ipcRenderer.invoke('mods:item'),           // Mods tab: the copied item's compact parse (main reads the clipboard)
-    teleport: (token) => ipcRenderer.invoke('trade:teleport', { token }),
+    teleport: (token, pingId) => ipcRenderer.invoke('trade:teleport', { token, pingId }),
     // Stash → Strat Calculator: every unique (name + base), and one unique's cheapest unidentified listings.
     uniques: () => ipcRenderer.invoke('trade:uniques'),
     priceQuery: (p) => ipcRenderer.invoke('trade:query-price', p),
     onPing: sub('trade:ping'),
+    onPingRaw: sub('trade:ping-raw'),   // a socket said 'new ids' — before the details are fetched (sound first)
+    onHotkeyTeleport: sub('trade:hotkey-teleport'),   // the in-game travel hotkey's outcome
     onEngineState: sub('trade:engine-state'),
     onSearchState: sub('trade:search-state'),   // per-search: live | auth | reconnecting | error
     onEngineError: sub('trade:engine-error'),   // budget / rate errors
@@ -88,13 +90,6 @@ contextBridge.exposeInMainWorld('poe2desktop', {
   // clipboard and returns ONLY the classification. ws: main asks for a flush before quitting.
   diag: { log: (marker, line) => ipcRenderer.invoke('diag:log', { marker, line }) },
   clipboard: { classify: () => ipcRenderer.invoke('clipboard:classify') },
-  // "Report a problem": package one sealed report file, drag it out of the window, reveal it, open Discord.
-  feedback: {
-    package: () => ipcRenderer.invoke('feedback:package'),
-    drag: (shortId) => ipcRenderer.invoke('feedback:drag', { shortId }),
-    reveal: (shortId) => ipcRenderer.invoke('feedback:reveal', { shortId }),
-    discord: () => ipcRenderer.invoke('feedback:discord'),
-  },
   // Global focus hotkey config (desktop-only).
   hotkey: {
     get: () => ipcRenderer.invoke('hotkey:get'),

@@ -13,8 +13,8 @@ import { TOKEN_KEYS, isCustomId, isLightTheme, validTable, sanitizeTable } from 
 
 export const THEMES = [
   { id: 'vault', name: 'Vault' },
-  { id: 'ash', name: 'Arbiter of Ash' },
-  { id: 'divinity', name: 'Arbiter of Divinity' },
+  { id: 'ash', name: 'Ash' },
+  { id: 'divinity', name: 'Divinity' },
   { id: 'sekhemas', name: 'Trial of the Sekhemas' },
   { id: 'vaal', name: 'Vaal' },
   { id: 'azmeri', name: 'Azmeri' },

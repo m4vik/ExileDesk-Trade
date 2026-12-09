@@ -21,6 +21,7 @@ USER_KV = frozenset(
         "signals_ack",  # which fired signals the user has dismissed
         "strat_calc",  # Strategy → Strat Calculator: the session timer, loot and costs
         "capital_counted_at",  # when the user last set each holding (a sale before it is already counted)
+        "flip_watches",  # Economy → Flip: watched pairs and their spread alert thresholds
     }
 )
 

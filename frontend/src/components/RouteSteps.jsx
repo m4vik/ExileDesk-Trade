@@ -2,6 +2,7 @@ import React from 'react'
 import { fmt } from '../lib/api.js'
 import Cur from './Cur.jsx'
 import Wealth from './Wealth.jsx'
+import { integerRatio } from '../lib/intRatio.js'
 
 // Shared route-path renderers, extracted from RoutesView so the Convert tool renders a
 // conversion exactly like an arbitrage loop (same visual vocabulary). `Loop` works for any
@@ -44,6 +45,21 @@ const stepText = (s) => {
   return <>Buy {amt(s.out, s.to, s.to_name)} with {amt(s.in, s.from, s.from_name)}</>
 }
 
+// The exchange takes whole amounts only: what to type for a market step so the trade fills at (never above)
+// the market rate — the smallest pair within 0.5% of it (lib/intRatio.js). Recipes need no amounts.
+export function EnterHint({ step, size = 12 }) {
+  if (step.kind === 'recipe') return <span className="muted">n/a</span>
+  const r = integerRatio(step.rate, { side: 'floor' })
+  const p = r && (r.short || r)
+  if (!p) return <span className="muted">–</span>
+  const dev = Math.abs(p.devPct) < 0.005 ? 'at the rate' : `${Math.abs(p.devPct).toFixed(2)}% under the rate`
+  return (
+    <span className="enter-hint" title={`Pay ${p.give}, ask for ${p.get} — ${dev}`}>
+      {p.give} <Cur id={step.from} size={size} /> → {p.get} <Cur id={step.to} size={size} />
+    </span>
+  )
+}
+
 export function Detail({ r, refCur }) {
   return (
     <div className="detail">
@@ -58,7 +74,7 @@ export function Detail({ r, refCur }) {
       <table>
         <thead>
           <tr>
-            <th>Step</th><th className="num">Rate</th><th className="num">Gold</th><th className="num" title="units of the input currency the market trades per hour">Traded / h</th>
+            <th>Step</th><th className="num">Rate</th><th className="num" title="Whole amounts to type into the exchange (it takes integers only)">Enter</th><th className="num">Gold</th><th className="num" title="units of the input currency the market trades per hour">Traded / h</th>
           </tr>
         </thead>
         <tbody>
@@ -66,6 +82,7 @@ export function Detail({ r, refCur }) {
             <tr key={JSON.stringify(r.steps.slice(0, i + 1).map(step => [step.from, step.to, step.kind]))}>
               <td>{i + 1} · {stepText(s)}{s.unconverted > 0.5 && <span className="muted"> (+{fmt.n(s.unconverted)} left over)</span>}</td>
               <td className="num">{fmt.rate(s.rate)}</td>
+              <td className="num"><EnterHint step={s} /></td>
               <td className="num">{s.gold ? fmt.n(s.gold) : <span className="muted">free</span>}</td>
               <td className="num">{s.kind === 'recipe' ? <span className="muted">n/a</span> : s.vol_in_per_h == null ? '–' : fmt.n(s.vol_in_per_h, 0)}</td>
             </tr>

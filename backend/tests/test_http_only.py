@@ -46,6 +46,7 @@ def test_telemetry_uses_the_existing_http_url_and_payload(monkeypatch):
         return io.BytesIO()
 
     monkeypatch.setattr(urllib.request.OpenerDirector, "open", open_request)
+    monkeypatch.setattr(devtelemetry, "_URL", "http://collector.invalid/api/installlog?p=sidecar")
     devtelemetry._post(b"test report")
     assert seen == [(devtelemetry._URL, "POST", b"test report", 4)]
 

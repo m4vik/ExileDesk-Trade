@@ -117,14 +117,14 @@ export default function TradingSettings() {
       {isDesktop && ee2Present && <Ee2HistorySettings />}
       {isDesktop ? (
         <div className="set-row">
-          <span style={{ width: 120 }}>Focus hotkey</span>
-          <button type="button" className="btn small" tabIndex={0} aria-label="Focus hotkey" onKeyDown={onKey} onClick={() => setCapturing(true)}>
+          <span style={{ width: 120 }}>Travel hotkey</span>
+          <button type="button" className="btn small" tabIndex={0} aria-label="Travel hotkey" onKeyDown={onKey} onClick={() => setCapturing(true)}>
             {capturing ? 'Press a combo…' : hotkey.replace('CommandOrControl', '⌘/Ctrl')}
           </button>
-          <span className="muted" style={{ fontSize: 12 }}>raises Arbiter to Trading → Live</span>
+          <span className="muted" style={{ fontSize: 12 }}>in game: travel to the newest ping's hideout (the app stays in the background)</span>
         </div>
       ) : (
-        <div className="set-row muted" style={{ fontSize: 12 }}>Global focus hotkey is available in the desktop app.</div>
+        <div className="set-row muted" style={{ fontSize: 12 }}>The global travel hotkey is available in the desktop app.</div>
       )}
     </section>
   )

@@ -56,9 +56,23 @@ export function setChannels(patch) { channels = { ...channels, ...patch } }   //
 
 // family: 'live' | 'signals'. `node` is the banner's React node (rendered in the toast stack under
 // `id`, replacing the previous banner of that family); `ttl` its lifetime; `onOpen` the OS click.
-export function notify(family, { title, body, node, id = family, ttl = 10000, tag, onOpen } = {}) {
+// `alert` (optional, a live search's inherited folder settings — lib/folderLive.alertFor): `tone`
+// replaces the family tone, `mute` silences it, `os` turns the OS notification on/off for it.
+// `sound: false` skips the sound channel (the ping's sound already played on the raw ping).
+export function notify(family, { title, body, node, id = family, ttl = 10000, tag, onOpen, alert = null, sound = true } = {}) {
   const p = notifyPrefs()[family] || DEFAULT_NOTIFICATIONS.live
   if (p.banner && node) bus.emit({ id, ttl, node })
-  if (p.sound) channels.sound(notifyPrefs().volume, p.tone)
-  if (p.os) channels.os(title, body, { tag, onClick: onOpen })
+  if (sound) playAlert(family, alert)
+  const os = alert && typeof alert.os === 'boolean' ? alert.os : p.os
+  if (os) channels.os(title, body, { tag, onClick: onOpen })
+}
+
+// Just the sound of a family's alert (respecting Settings and the folder's tone/mute). The live
+// engine calls this the instant a socket pings — before the listing details are fetched.
+export function playAlert(family, alert = null) {
+  const prefs = notifyPrefs()
+  const p = prefs[family] || DEFAULT_NOTIFICATIONS.live
+  if (!p.sound || alert?.mute) return false
+  channels.sound(prefs.volume, alert?.tone || p.tone)
+  return true
 }

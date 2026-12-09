@@ -12,6 +12,9 @@ export const usePings = create((set, get) => ({
   unseen: 0,
   engine: { active: 0, budgetMax: 20, rate: {} },
   searchStates: {},       // search node id -> { state: live|auth|reconnecting|error, message }
+  travel: {},             // pingId -> 'sending'|'ok'|'gone'|'rate'|'error' — a travel the hotkey made (PingButton mirrors it)
+
+  setTravel: (pingId, state) => { if (pingId) set(s => ({ travel: { ...s.travel, [pingId]: state } })) },
 
   addPing: (p) => {
     if (!p || !p.listingId) return
@@ -26,7 +29,7 @@ export const usePings = create((set, get) => ({
   },
   markSeen: () => set({ unseen: 0 }),
   remove: (pingId) => set(s => ({ pings: s.pings.filter(p => p.pingId !== pingId) })),
-  clear: () => set({ pings: [], seen: {}, unseen: 0 }),
+  clear: () => set({ pings: [], seen: {}, unseen: 0, travel: {} }),
   setEngine: (e) => set({ engine: { ...get().engine, ...e } }),
   setSearchState: ({ itemId, state, message }) =>
     set(s => ({ searchStates: { ...s.searchStates, [itemId]: { state, message, at: Date.now() } } })),

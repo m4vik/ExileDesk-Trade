@@ -27,7 +27,7 @@ export default function NotificationsPanel() {
     save({ ...n, [fam]: { ...n[fam], [ch]: v } })
     // Turning OS notifications on sends a sample immediately, so the system's allow prompt (and
     // where the notification lands) is visible right here rather than on the first real alert.
-    if (ch === 'os' && v) osNotify('Arbiter notifications are on', fam === 'live' ? 'Live trade pings will appear here.' : 'Market signals will appear here.', { tag: `enable-${fam}` })
+    if (ch === 'os' && v) osNotify('ExileDesk Trade notifications are on', fam === 'live' ? 'Live trade pings will appear here.' : 'Market signals will appear here.', { tag: `enable-${fam}` })
   }
   const test = (fam) => notify(fam, { title: `Test: ${fam === 'live' ? 'live ping' : 'market signal'}`, body: 'Notification test', id: `test-${fam}`, ttl: 4000,
     node: <div className="ping-banner"><span className="pb-dot online" /><div className="pb-main"><div className="pb-name">Test notification</div><div className="pb-sub muted">{fam === 'live' ? 'a live trade ping would look like this' : 'a market signal would look like this'}</div></div></div> })

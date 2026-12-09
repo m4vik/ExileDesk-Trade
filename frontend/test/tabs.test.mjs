@@ -20,7 +20,7 @@ test('the Stash section opens on the stash, then Merchant, Arbitrage, Strat Calc
   assert.deepEqual(subsOf('Stash'), [{ id: 'stash', label: 'Stash' }, { id: 'merchant', label: 'Merchant' }, { id: 'arbitrage', label: 'Arbitrage' }, { id: 'calc', label: 'Strat Calculator' }])
   // owner: "hold and positive movers should be broken out and put under economy. Hold should be first then inflation
   // then top movers then market"
-  assert.deepEqual(subsOf('Economy'), [{ id: 'hold', label: 'Hold' }, { id: 'inflation', label: 'Inflation' }, { id: 'movers', label: 'Top movers' }, { id: 'market', label: 'Market' }])
+  assert.deepEqual(subsOf('Economy'), [{ id: 'hold', label: 'Hold' }, { id: 'inflation', label: 'Inflation' }, { id: 'movers', label: 'Top movers' }, { id: 'market', label: 'Market' }, { id: 'spreads', label: 'Spreads' }, { id: 'uniques', label: 'Uniques' }])
   const eco = src('components/EconomyView.jsx')
   assert.match(eco, /useState\((?:initialSub \|\| )?'hold'\)/, 'Economy opens on Hold')
   assert.match(eco, /sub === 'hold' && <HoldView /)

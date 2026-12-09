@@ -10,11 +10,13 @@ import { findWhere, flatten, locate } from '../lib/tree.js'
 import { toast, copyText, undoToast } from '../lib/api.js'
 import { diag } from '../lib/diag.js'
 import SearchTree from './SearchTree.jsx'
+import TreeGlyph from './TreeGlyph.jsx'
+import { folderStyleItems } from '../lib/folderMenu.js'
+import { armFolderLive } from '../lib/folderActions.js'
 import Cur from './Cur.jsx'
 import ContextMenu from './ContextMenu.jsx'
 import Toggle from './Toggle.jsx'
 import { saveHistoryPrefs, clearHistoryWithUndo } from '../lib/ee2History.js'
-import { usePings } from '../lib/pingStore.js'
 import { useStatus } from '../lib/statusStore.js'
 import { useReprice } from '../lib/useReprice.js'
 import { useRelax } from '../lib/useRelax.js'
@@ -148,7 +150,6 @@ export default function WorkspaceView({ league, visible = true }) {
   const sortChildren = useWorkspace(s => s.sortChildren)
   const removeMany = useWorkspace(s => s.removeMany)
   const restoreMany = useWorkspace(s => s.restoreMany)
-  const armFolder = useWorkspace(s => s.armFolder)
   const disarmFolder = useWorkspace(s => s.disarmFolder)
   const sessionOk = useStatus(s => !!s.status?.session?.connected)
   // Is this node inside the history folder? (its rows are never captured into, and open by q)
@@ -225,11 +226,7 @@ export default function WorkspaceView({ league, visible = true }) {
     diag('ws', `ws-undo n=${recs.length}`)
     undoToast('ws-undo', `Deleted ${recs.length} items`, () => restoreMany(recs))
   }, [removeMany, restoreMany])
-  const goLiveAll = useCallback((folderId) => {
-    const eng = usePings.getState().engine
-    const r = armFolder(folderId, Math.max(0, (eng.budgetMax || 20) - (eng.active || 0)))
-    toast(r.armed ? `Armed ${r.armed} search${r.armed === 1 ? '' : 'es'}${r.skipped ? ` · ${r.skipped} skipped (no search yet or over the ${eng.budgetMax || 20}-socket cap)` : ''}` : 'Nothing to arm — run each search once first', !!r.armed)
-  }, [armFolder])
+  const goLiveAll = useCallback((folderId) => { armFolderLive(folderId) }, [])
 
   // Keyboard, scoped to the row container (react-arborist owns ↑↓ →← Home/End on its own):
   // Enter open · F2 rename · ⌫ delete (with undo) · ⌘N new search · ⌘⇧N new group · Esc clears the filter.
@@ -288,6 +285,7 @@ export default function WorkspaceView({ league, visible = true }) {
       ...(isSearch && d.q && d.slug && !inHistory(d.id) ? [{ label: 'Re-run from item', run: () => rerunFromItem(d.id) }] : []),
       ...(d.kind === 'folder' ? [{ label: 'Sort A–Z', run: () => sortChildren(d.id) }] : []),
       ...(isDesktop && d.kind === 'folder' && d.sys !== HISTORY_SYS ? [{ label: 'Go live: all searches', run: () => goLiveAll(d.id) }, { label: 'Stop all live searches', run: () => { const n = disarmFolder(d.id); toast(n ? `Stopped ${n}` : 'None were live', !!n) } }] : []),
+      ...folderStyleItems(d, setField),
       { id: 'mark-done', label: d.done ? 'Mark not done' : 'Mark done', disabled: !isSearch, run: () => setField(d.id, { done: !d.done }) },
       { label: 'Move to', children: [{ id: 'root', label: 'Top level', run: () => move(d.id, null, 0) }, ...folders.map(f => ({ id: `folder:${f.id}`, label: f.name, run: () => move(d.id, f.id, 0) }))] },
       { id: 'delete-actions', sep: true },
@@ -446,7 +444,7 @@ export default function WorkspaceView({ league, visible = true }) {
             <span className="spacer" />
             {isDesktop && ee2Present && <Toggle checked={historyOn} onChange={v => saveHistoryPrefs({ enabled: v })} label="EE2" ariaLabel="EE2 history" title="EE2 history — record every item copied in game under ExiledExchange2 History" />}
             {isDesktop && <button type="button" className="ws-icon-btn" title="Add from clipboard (⌘⇧V)" aria-label="Add from clipboard" onClick={() => clipboardAdd()}>⎘</button>}
-            <button type="button" className="ws-icon-btn" title="New group" aria-label="New group" onClick={newGroup}>📁</button>
+            <button type="button" className="ws-icon-btn" title="New group" aria-label="New group" onClick={newGroup}><TreeGlyph icon="folder" size={14} /></button>
             <button type="button" className="ws-icon-btn primary" title="New search" aria-label="New search" onClick={() => newSearch(null)}>+</button>
           </div>
           {tree.length > 0 && (

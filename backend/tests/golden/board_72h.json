@@ -10,6 +10,11 @@
   {
    "age_s": 0.0,
    "change_pct": -2.541073932507426,
+   "confidence": {
+    "label": "few",
+    "points": 7,
+    "volatility": 0.0102
+   },
    "hub": true,
    "id": "divine",
    "mid": 51.16593618543361,
@@ -51,6 +56,11 @@
   {
    "age_s": 0.0,
    "change_pct": 2.607328066336051,
+   "confidence": {
+    "label": "few",
+    "points": 7,
+    "volatility": 0.0102
+   },
    "hub": false,
    "id": "chaos",
    "mid": 9.772126482508195,
@@ -92,6 +102,11 @@
   {
    "age_s": null,
    "change_pct": null,
+   "confidence": {
+    "label": "few",
+    "points": 0,
+    "volatility": null
+   },
    "hub": false,
    "id": "regal",
    "mid": null,

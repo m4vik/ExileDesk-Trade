@@ -16,6 +16,7 @@ import DivinePingOrb from './components/DivinePingOrb.jsx'
 import HorizonPicker from './components/HorizonPicker.jsx'
 import { SyncMetrics, RefreshControls } from './components/SyncControls.jsx'
 import { useSignals, startSignalPolling } from './lib/signalStore.js'
+import { startFlipWatchers } from './lib/flipWatcher.js'
 import { notify } from './lib/notifications.js'
 import Wealth from './components/Wealth.jsx'
 import { liquidNetWorth } from './lib/stash.js'
@@ -36,8 +37,6 @@ import Cur from './components/Cur.jsx'
 import DownloadApp from './components/DownloadApp.jsx'
 import UpdateStatus from './components/UpdateStatus.jsx'
 import BrandOrb from './components/BrandOrb.jsx'
-import FeedbackDialog from './components/FeedbackDialog.jsx'
-import DiscordLink from './components/DiscordLink.jsx'
 
 const StashTab = lazy(() => import('./components/StashTab.jsx'))
 const EconomyView = lazy(() => import('./components/EconomyView.jsx'))
@@ -65,7 +64,6 @@ export default function App() {
   const [connecting, setConnecting] = useState(false)
   const [appVersion, setAppVersion] = useState(null)
   const [cmdOpen, setCmdOpen] = useState(false)
-  const [feedbackOpen, setFeedbackOpen] = useState(false)   // "Report a problem" (desktop only)
   const [arcCtx, setArcCtx] = useState(null)   // league-level arc anchor for the topbar day chip
   const assetModal = useAssetModal()           // global CardDetail — signals open into it
   const toastId = useRef(0)
@@ -112,6 +110,8 @@ export default function App() {
   // action lands on the SAME CardDetail the orb opens. Phase 3: poll the league-arc anchor for the
   // topbar day chip. Both re-key on league change; both degrade silently when the sidecar is idle.
   useEffect(() => (SNAP ? undefined : startSignalPolling()), [status?.league])
+  // Watched flip pairs (spread alerts) and the "new league is out" check — lib/flipWatcher.js.
+  useEffect(() => (SNAP ? undefined : startFlipWatchers()), [status?.league])
   const getAssetOpener = useEffectEvent(() => assetModal.open)
   const lastNew = useSignals(s => s.lastNew)
   useEffect(() => {
@@ -209,7 +209,6 @@ export default function App() {
     ...(window.poe2desktop?.clipboard ? { 'ws-clipboard': () => { goWorkspace(); addFromClipboard(null) } } : {}),
     ...(window.poe2desktop?.ee2 && (ee2Present || hasHistoryRows) ? { 'ws-clear-history': () => { goWorkspace(); clearHistoryWithUndo() } } : {}),
     'ws-sort': () => { goWorkspace(); useWorkspace.getState().sortChildren(null) },
-    ...(window.poe2desktop?.feedback ? { 'send-feedback': () => setFeedbackOpen(true) } : {}),
   }), [goWorkspace, ee2Present, hasHistoryRows])
   // Every screen's actions, runnable: a control action goes to its screen, then focuses or clicks the control.
   const screenCommands = React.useMemo(() => Object.fromEntries(Object.entries(SCREEN_COMMANDS).map(([id, cs]) => [id,
@@ -259,7 +258,7 @@ export default function App() {
         {/* Row 1 — identity + navigation, Divine signal orb pinned to the far corner */}
         <div className="topbar-row">
           <BrandOrb onDone={refreshHeader} />
-          <h1>Arbiter</h1>
+          <h1>ExileDesk Trade</h1>
           <button type="button" className="cmdk-chip" title="Command palette (⌘K)" onClick={() => setCmdOpen(true)}>
             <span className="cmdk-k">⌘K</span> Search
           </button>
@@ -300,7 +299,6 @@ export default function App() {
             : <span className="capital-pill">
               net worth <b><Wealth v={capital?.total_ref} cur={ref} unit={pairUnit} /></b> · liquid <b><Wealth v={liquidTop} cur={ref} unit={pairUnit} /></b></span>}
           {status?.oauth?.logged_in && <span className="muted oauth-user">{status.oauth.username}</span>}
-          <DiscordLink />
           <UpdateStatus version={appVersion} />
           <DownloadApp />
         </div>
@@ -311,7 +309,7 @@ export default function App() {
         {tab === 'Stash' && <StashTab key={league} league={league} capital={capital} status={status} currencies={currencies} initialSub={subs.Stash} />}
         {tab === 'Economy' && <EconomyView key={league} league={league} currencies={currencies} initialSub={subs.Economy} />}
         {tab === 'Trading' && <TradingView league={league} initialSub={subs.Trading} />}
-        {tab === 'Settings' && <SettingsView currencies={currencies} status={status} onSaved={refreshHeader} onReportProblem={() => setFeedbackOpen(true)} />}
+        {tab === 'Settings' && <SettingsView currencies={currencies} status={status} onSaved={refreshHeader} />}
       </Suspense>
 
       <CommandPalette
@@ -330,7 +328,6 @@ export default function App() {
       />
 
       {assetModal.node}
-      <AnimatePresence>{feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}</AnimatePresence>
 
       <div className="toasts">
         <AnimatePresence>

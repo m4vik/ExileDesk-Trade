@@ -88,3 +88,20 @@ test('main.js answers hotkey:get through hotkeyState with the saved combo', () =
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
   assert.ok(main.includes("ipcMain.handle('hotkey:get', () => hotkeyState(settings.focusHotkey))"))
 })
+
+// The travel hotkey: with an action installed (trade/index.js → engine.hotkeyTeleport) a press runs it and
+// never touches the window — the user stays in game. Without one it raises the window as before.
+test('an installed action runs instead of raising the window', () => {
+  const s = fakeShortcuts(new Set())
+  const H = loadHotkey(s)
+  const calls = []
+  const win = { isMinimized: () => false, restore: () => calls.push('restore'), show: () => calls.push('show'), focus: () => calls.push('focus'), webContents: { send: (c) => calls.push(c) } }
+  H.registerHotkey(() => win, 'CommandOrControl+G')
+  H.setAction(() => calls.push('travel'))
+  s.registered.get('CommandOrControl+G')()
+  assert.deepEqual(calls, ['travel'])
+  H.setAction(null)
+  s.registered.get('CommandOrControl+G')()
+  assert.deepEqual(calls, ['travel', 'show', 'focus', 'hotkey:focus-live'])
+  H.unregisterAll()
+})

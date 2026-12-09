@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO="${GH_REPO:-Shazambom/shazam-poe2-dashboard}"
+REPO="${GH_REPO:-m4vik/ExileDesk-Trade}"
 SEED=market-seed/market-seed.sqlite.gz
 WAIT_S="${FETCH_SEED_WAIT_S:-30}" # between attempts (tests pass 0)
 mkdir -p market-seed

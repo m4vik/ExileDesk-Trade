@@ -115,12 +115,6 @@ if (typeof window !== 'undefined' && !window.poe2desktop) {
     },
     diag: { log: vi.fn(async () => ({ ok: true })) },
     clipboard: { classify: vi.fn(async () => ({ kind: 'other' })) },
-    feedback: {
-      package: vi.fn(async () => ({ ok: true })),
-      drag: vi.fn(async () => ({ ok: true })),
-      reveal: vi.fn(async () => ({ ok: true })),
-      discord: vi.fn(async () => ({ ok: true })),
-    },
     hotkey: {
       get: vi.fn(async () => ({ combo: '' })),
       set: vi.fn(async () => ({ ok: true })),

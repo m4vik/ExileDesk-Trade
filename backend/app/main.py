@@ -22,6 +22,7 @@ from . import (
     devtelemetry,
     diag,
     digest,
+    flip,
     gamedata,
     gateway,
     holdscore,
@@ -34,6 +35,7 @@ from . import (
     oauth,
     orderbook,
     recipes,
+    scoutuniques,
     seedready,
     session,
     sidecar_supervisor,
@@ -941,6 +943,46 @@ def market_history(a: str, b: str, hours: int = 168):
         "digest": digest.pair_history(league, a, b, hours),
         "live": orderbook.pair_history(league, a, b, min(hours, 72)),
     }
+
+
+@app.get("/api/market/spreads")
+async def market_spreads(hours: int = 24, min_hours: int = 3):
+    """Flip spreads per market over the window: volume-weighted low/high quartile of what each traded
+    hour executed at, spread %, volume, a confidence label and whole-number amounts to post."""
+    return await run_in_threadpool(
+        flip.spreads, get_settings()["league"], hours, max(1, min_hours)
+    )
+
+
+@app.get("/api/exchange/ratio")
+def exchange_ratio(rate: float, max_qty: int = 100, side: str = "any"):
+    """Whole amounts closest to `rate` (get per give) — the in-game exchange takes integers only."""
+    if side not in ("any", "floor"):
+        raise HTTPException(400, "side must be any|floor")
+    return flip.integer_ratio(rate, max(1, min(max_qty, 10_000)), side)
+
+
+class FlipWatchesBody(BaseModel):
+    watches: list[dict]
+
+
+@app.get("/api/flip/watches")
+def get_flip_watches():
+    return {"watches": flip.clean_watches(db.kv_get("flip_watches", []))}
+
+
+@app.put("/api/flip/watches")
+def put_flip_watches(body: FlipWatchesBody):
+    clean = flip.clean_watches(body.watches)
+    db.kv_set("flip_watches", clean)
+    return {"watches": clean}
+
+
+@app.get("/api/uniques")
+async def uniques_ep(force: bool = False):
+    """Unique item prices (Exalted) for the current league from poe2scout, cached an hour. Never fails:
+    a poe2scout outage returns the last cached list marked stale (or an empty one)."""
+    return await scoutuniques.uniques(get_settings()["league"], force)
 
 
 @app.get("/api/leagues")

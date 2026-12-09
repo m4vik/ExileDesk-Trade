@@ -25,7 +25,7 @@ const mappings = createSaveQueue(async patch => {
   return result
 })
 
-export default function SettingsView({ currencies, onSaved, onReportProblem }) {
+export default function SettingsView({ currencies, onSaved }) {
   const [s, setS] = useState(null)
   const [mapTo, setMapTo] = useState({})
   const [fees, setFees] = useState(null)
@@ -69,9 +69,6 @@ export default function SettingsView({ currencies, onSaved, onReportProblem }) {
     <div className="single">
       <div className="settings-top">
         <p className="hint save-state" style={{ minHeight: 18 }} aria-live="polite">{state === 'saving' ? 'saving…' : state === 'saved' ? 'saved ✓' : ''}</p>
-        {window.poe2desktop?.feedback && onReportProblem && (
-          <button type="button" className="btn small bug-btn" onClick={onReportProblem}><span aria-hidden="true">🐞</span> Submit a bug</button>
-        )}
       </div>
       <div className="two-col">
         <div>

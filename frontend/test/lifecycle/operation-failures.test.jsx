@@ -16,8 +16,8 @@ it('keeps recipes and settings in their loading views when the initial reads rej
   await act(async () => {})
   expect(screen.getByText('Loading recipes…')).toBeTruthy()
   expect(screen.getByText('Loading settings…')).toBeTruthy()
-  expect(debug).toHaveBeenCalledWith('[Arbiter]', 'load recipes')
-  expect(debug).toHaveBeenCalledWith('[Arbiter]', 'load settings editor')
+  expect(debug).toHaveBeenCalledWith('[ExileDesk]', 'load recipes')
+  expect(debug).toHaveBeenCalledWith('[ExileDesk]', 'load settings editor')
   recipes.unmount()
 })
 
@@ -33,7 +33,7 @@ it('keeps workspace import and hotkey failures in the local console', async () =
   try {
     render(<TradingSettings />)
     await act(async () => {})
-    const current = screen.getByRole('button', { name: 'Focus hotkey' })
+    const current = screen.getByRole('button', { name: 'Travel hotkey' })
     expect(current.textContent).toBe('Control+H')
     const file = { text: vi.fn().mockRejectedValue(new Error('read failed')) }
     fireEvent.change(screen.getByLabelText('Import searches file'), { target: { files: [file] } })
@@ -44,8 +44,8 @@ it('keeps workspace import and hotkey failures in the local console', async () =
     expect(window.poe2desktop.hotkey.set).toHaveBeenCalledWith('CommandOrControl+K')
     expect(current.textContent).toBe('Control+H')
     expect(event).not.toHaveBeenCalled()
-    expect(debug).toHaveBeenCalledWith('[Arbiter]', 'read workspace import')
-    expect(debug).toHaveBeenCalledWith('[Arbiter]', 'register focus hotkey')
+    expect(debug).toHaveBeenCalledWith('[ExileDesk]', 'read workspace import')
+    expect(debug).toHaveBeenCalledWith('[ExileDesk]', 'register focus hotkey')
   } finally {
     window.poe2desktop.hotkey = previous
     off()

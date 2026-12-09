@@ -81,6 +81,11 @@ export const api = {
   edges: () => fetch('/api/market/edges').then(j),
   topMarkets: (by) => fetch('/api/market/top' + qs({ by })).then(j),
   history: (a, b, hours = 168) => fetch(`/api/market/history${qs({ a, b, hours })}`).then(j),
+  // Economy → Flip (backend/app/flip.py) and Uniques (backend/app/scoutuniques.py).
+  spreads: (hours = 24) => fetch('/api/market/spreads' + qs({ hours })).then(j),
+  flipWatches: () => fetch('/api/flip/watches').then(j),
+  putFlipWatches: (watches) => put('/api/flip/watches', { watches }),
+  uniques: (force) => fetch('/api/uniques' + qs({ force: force ? 1 : undefined })).then(j),
   session: () => fetch('/api/session').then(j),
   connectSession: (cookie) => post('/api/session', { cookie, label: 'pasted in dashboard' }),
   disconnectSession: () => fetch('/api/session', { method: 'DELETE' }).then(j),

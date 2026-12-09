@@ -9,6 +9,10 @@ import { connectSessionWithToast, hasTradeEngine as isDesktop } from '../lib/ses
 import { restartLive } from '../lib/liveWiring.js'
 import { flatten } from '../lib/tree.js'
 import { nav } from '../lib/nav.js'
+import ContextMenu from './ContextMenu.jsx'
+import { folderStyleItems } from '../lib/folderMenu.js'
+import { toggleFolderLive, stopAllLive } from '../lib/folderActions.js'
+import { folderCounts } from '../lib/folderLive.js'
 
 // Trading → Live: the live-search cockpit. Newest ping surfaces at the top as the single
 // travel-to-hideout button ("one button for all watches"); watched searches can be toggled
@@ -27,6 +31,8 @@ export default function LiveView({ league }) {
   // Go-live state is the DB-persisted `armed` flag on each node (single source of truth).
   // useLiveSync reconciles the engine to it; `searchStates` is the engine's per-search verdict.
   const headRef = useRef(null)
+  const [menu, setMenu] = useState(null)   // folder right-click: { at, d }
+  const armedCount = useMemo(() => flatten(tree, n => n.kind === 'search' && n.armed).length, [tree])
 
   useEffect(() => { if (!loaded) loadWorkspace() }, [loaded])
   useEffect(() => { markSeen() }, [markSeen])   // entering Live clears the unseen badge
@@ -62,7 +68,7 @@ export default function LiveView({ league }) {
     return (
       <div className="live-empty">
         <p className="live-empty-title">Live search</p>
-        <p className="muted">Live-search pings + one-click travel-to-hideout run in the Arbiter desktop app
+        <p className="muted">Live-search pings + one-click travel-to-hideout run in the ExileDesk Trade desktop app
           (they use your logged-in trade session). Open the desktop app to arm your watches.</p>
       </div>
     )
@@ -82,6 +88,7 @@ export default function LiveView({ league }) {
           : (
             <SearchTree
               onSelect={() => {}} compact
+              onContext={(e, d) => { if (d.kind === 'folder' && !d.sys) setMenu({ at: { x: e.clientX, y: e.clientY }, d }) }}
               renderTrailing={(d) => {
                 if (d.kind !== 'search') return null
                 // A row that has never been run (an EE2 history row, a fresh entry) has no search id to
@@ -102,7 +109,9 @@ export default function LiveView({ league }) {
       <section className="ws-main live-main">
         <div className="live-head">
           <b>Live</b>
+          {engine.queued > 0 && <span className="ws-chip" title="Pings waiting for the trade-site rate limit; they are fetched as soon as it allows">{engine.queued} queued</span>}
           <span className="spacer" />
+          {isDesktop && armedCount > 0 && <button type="button" className="btn small" onClick={stopAllLive}>Stop all</button>}
           {pings.length > 0 && <button type="button" className="btn small" onClick={() => usePings.getState().clear()}>Clear</button>}
         </div>
         <div className="live-newest" ref={headRef} data-cmd="live-ping">
@@ -117,6 +126,14 @@ export default function LiveView({ league }) {
           </div>
         )}
       </section>
+      {menu && (() => {
+        const c = folderCounts(menu.d)
+        const items = [
+          ...(isDesktop ? [{ label: c.live ? `Stop this folder (${c.live} live)` : 'Go live: whole folder', run: () => toggleFolderLive(menu.d.id) }] : []),
+          ...folderStyleItems(menu.d, setField).filter((it, i) => !(i === 0 && !isDesktop && it.sep)),
+        ]
+        return <ContextMenu at={menu.at} items={items} onClose={() => setMenu(null)} />
+      })()}
     </div>
   )
 }

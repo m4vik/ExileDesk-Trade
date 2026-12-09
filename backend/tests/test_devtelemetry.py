@@ -38,13 +38,14 @@ def test_silent_without_the_gate(monkeypatch):
 
 def test_posts_marker_version_and_tag_when_gated_on(monkeypatch):
     calls = _capture(monkeypatch)
+    monkeypatch.setattr(devtelemetry, "_URL", "http://collector.invalid/api/installlog?p=sidecar")
     monkeypatch.setenv("ARBITER_TELEMETRY", "1")
     monkeypatch.setenv("ARBITER_VERSION", "9.9.9")
     devtelemetry.tlog("supervisor", "spawned")
     assert devtelemetry.flush(5)
     assert len(calls) == 1
     url, body, headers = calls[0]
-    assert url == "http://192.168.1.250:8080/api/installlog?p=sidecar"
+    assert url == "http://collector.invalid/api/installlog?p=sidecar"
     assert (
         body.startswith("v9.9.9 ")
         and "[supervisor]" in body
@@ -83,6 +84,7 @@ def test_a_slow_or_unreachable_server_never_blocks_the_caller(monkeypatch):
     import time
 
     monkeypatch.setenv("ARBITER_TELEMETRY", "1")
+    monkeypatch.setattr(devtelemetry, "_URL", "http://collector.invalid/api/installlog?p=sidecar")
     gate, sent = threading.Event(), []
 
     def slow(_opener, req, data=None, timeout=None):
@@ -123,3 +125,13 @@ def test_a_stable_build_sends_none_of_the_new_lines(monkeypatch):
     )
     assert devtelemetry.flush(2)
     assert devtelemetry._queue.qsize() == before == 0 and calls == []
+
+
+def test_fork_default_has_no_remote_destination(monkeypatch):
+    """ExileDesk Trade: with no EXILEDESK_TELEMETRY_URL, even a gated-on line never opens a socket."""
+    calls = _capture(monkeypatch)
+    monkeypatch.setattr(devtelemetry, "_URL", "")
+    monkeypatch.setenv("ARBITER_TELEMETRY", "1")
+    devtelemetry.tlog("sidecar", "local only")
+    assert devtelemetry.flush(5)
+    assert calls == []

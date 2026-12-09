@@ -26,7 +26,7 @@ export default function UpdateStatus({ version }) {
   }
   if (st?.phase === 'manual') {
     // macOS (unsigned): can't hot-swap, so the button opens the DMG for a drag-install.
-    return <button type="button" className="update-chip ready" title={`Download Arbiter ${st.version || ''} — open the DMG and drag to Applications`}
+    return <button type="button" className="update-chip ready" title={`Download ExileDesk Trade ${st.version || ''} — open the DMG and drag to Applications`}
       onClick={() => bridge.installUpdate()}>↓ Update{st.version ? ` ${st.version}` : ''}</button>
   }
   if (st?.phase === 'checking') return <span className="update-chip" title="Checking for updates">checking…</span>

@@ -2,7 +2,7 @@
 // since errors from a request or desktop bridge can include private user data.
 export function ignoredError(operation) {
   try {
-    console.debug('[Arbiter]', operation)
+    console.debug('[ExileDesk]', operation)
   } catch {
     // The host console itself may be unavailable during teardown.
     return

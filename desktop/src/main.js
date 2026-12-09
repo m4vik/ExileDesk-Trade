@@ -28,13 +28,12 @@ const { boot } = require('./startup.js')
 const { serveStatic } = require('./ui-files.js')
 const { makeExporter } = require('./export-file.js')
 
-// Log rings for "Report a problem" (local only — a report is a file the user drags into Discord):
+// In-memory log rings (local only, never sent anywhere):
 // every console.log line of this process, the updater's lines, and the backend's output tail.
 const mainRing = makeRing(200)
 const updRing = makeRing(40)
 let bkBuf = ''   // rolling tail of backend stdout/stderr (crash telemetry posts the last 3000 chars)
 { const orig = console.log; console.log = (...a) => { mainRing.push(a.map(x => (typeof x === 'string' ? x : String(x))).join(' ')); orig(...a) } }
-const feedbackSources = () => ({ main: mainRing.lines(), backend: bkBuf, updater: updRing.lines() })
 
 const POE = 'https://www.pathofexile.com'
 // One trust-boundary check for "is this a pathofexile.com URL", shared by the
@@ -48,11 +47,13 @@ const isAuthUrl = (url) =>
 const LOCAL_BACKEND_PORT = 8210
 const DEFAULTS = { betaChannel: false, theme: 'vault' }
 // DEV ONLY: where an unpackaged launch without a bundled binary finds a backend.
-const DEV_BACKEND_URL = process.env.ARBITER_DEV_BACKEND_URL || telemetry.SHAZAM
+const DEV_BACKEND_URL = process.env.ARBITER_DEV_BACKEND_URL || 'http://127.0.0.1:8080'
 // The window backdrop is painted before any CSS loads, keyed by the UI theme preset the renderer last
 // chose (mirrored into desktop-settings.json); `trade` (behind the embedded trade site) is shared.
 const BACKDROP = { get window() { return windowBackdrop(settings) }, trade: '#0c0d10' }
 
+// Carry an upstream Arbiter install's settings/data over on first launch (see migrate-userdata.js).
+require('./migrate-userdata.js').migrateUserData(app, (...a) => console.log(...a))
 const settingsPath = () => path.join(app.getPath('userData'), 'desktop-settings.json')
 /** @type {{ betaChannel: boolean, theme: string, customBackdrop?: string, focusHotkey?: string }} */
 const settings = loadSettings(settingsPath, DEFAULTS)
@@ -358,7 +359,7 @@ ipcMain.handle('app-version', () => app.getVersion())
 ipcMain.handle('notify', (_e, { title, body, tag } = {}) => {
   if (!Notification.isSupported()) { console.log('[notify] not supported on this OS'); return false }
   try {
-    const n = new Notification({ title: String(title || 'Arbiter'), body: String(body || ''), silent: true })
+    const n = new Notification({ title: String(title || 'ExileDesk Trade'), body: String(body || ''), silent: true })
     n.on('click', () => { try { if (win) { if (win.isMinimized()) { win.restore() } win.show(); win.focus(); win.webContents.send('notify:click', tag) } } catch (e) { ignored('notify:click', e) } })
     n.on('show', () => console.log('[notify] shown:', title))
     n.on('failed', (_ev, err) => console.log('[notify] failed:', err))
@@ -438,11 +439,11 @@ const updLog = (m) => { updRing.push(m); telemetry.installLog('update', m) }   /
 // open the DMG for a manual drag-install; Windows (NSIS) installs in place fine.
 // Updates now come from GitHub Releases (electron-updater `github` provider). The Mac
 // manual-install flow opens the DMG asset attached to that release's `desktop-v<v>` tag.
-const GH_RELEASES = 'https://github.com/Shazambom/shazam-poe2-dashboard/releases/download'
+const GH_RELEASES = 'https://github.com/m4vik/ExileDesk-Trade/releases/download'
 // Stable releases are tagged `desktop-v<ver>`; beta releases use the bare semver `<ver>` tag (so
 // electron-updater's prerelease channel path can parse it — the desktop-v prefix fails semver.valid).
 function relTag(v) { return /-beta\./.test(v) ? v : `desktop-v${v}` }
-function macDmgUrl(v) { return `${GH_RELEASES}/${relTag(v)}/Arbiter-${v}-arm64.dmg` }
+function macDmgUrl(v) { return `${GH_RELEASES}/${relTag(v)}/ExileDesk-Trade-${v}-arm64.dmg` }
 
 function _applyChannel(au) {
   _updateDownloaded = false
@@ -715,7 +716,7 @@ app.whenReady().then(async () => {
   buildMenu()
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 900, minHeight: 600,
-    title: 'Arbiter',
+    title: 'ExileDesk Trade',
     backgroundColor: BACKDROP.window,
     autoHideMenuBar: true,   // hide the Dashboard/Edit/View/Window bar by default (Win/Linux); tap Alt to reveal
     webPreferences: {
@@ -748,17 +749,6 @@ app.whenReady().then(async () => {
   setupUpdates()
   startEe2Integration()   // self-gates on EE2 presence; dormant if EE2 isn't installed
   try { require('./trade').registerTrade(() => win, () => backendUrl) } catch (e) { console.log('[trade] register failed:', String(e)) }
-  // "Report a problem": one sealed file on disk the user drags into Discord. No new outbound call.
-  try {
-    const fb = require('./feedback')
-    fb.registerFeedback({
-      ipcMain, BrowserWindow, session: win.webContents.session, win, uiUrl, backendUrl, userData: app.getPath('userData'),
-      version: app.getVersion(), channel: onBetaChannel() ? 'beta' : 'stable', theme: () => settings.theme,
-      sources: feedbackSources, shell, icon: require('electron').nativeImage.createFromPath(path.join(__dirname, 'feedback', 'drag-icon.png')),
-      sweep: (o) => require('./feedback/snap.js').sweepScreens({ ...o, backgroundColor: BACKDROP.window }),
-      bundle: require('./feedback/bundle.js').buildBundle, sealFn: require('./feedback/seal.js').seal,
-    })
-  } catch (e) { console.log('[feedback] register failed:', String(e)) }
   try {
     const { DEFAULT_HOTKEY, registerHotkey, registeredHotkey, hotkeyState } = require('./trade/hotkey.js')
     const combo = settings.focusHotkey || DEFAULT_HOTKEY

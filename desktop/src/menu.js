@@ -12,7 +12,7 @@
 function buildMenuTemplate({ platform = process.platform, arbiter = [], resetTradeZoom = () => {} } = {}) {
   return [
     ...(platform === 'darwin' ? [/** @type {Electron.MenuItemConstructorOptions} */ ({ role: 'appMenu' })] : []),
-    { label: 'Arbiter', submenu: arbiter },
+    { label: 'ExileDesk Trade', submenu: arbiter },
     { role: 'editMenu' },
     {
       label: 'View',

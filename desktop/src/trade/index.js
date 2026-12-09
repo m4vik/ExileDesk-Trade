@@ -19,9 +19,17 @@ function registerTrade(getWin, getBackendUrl) {
     try { getWin()?.webContents.send(channel, payload) } catch (e) { ignored('trade:send', e) }
   })
 
+  // The global hotkey (hotkey.js) travels to the freshest ping from inside the game, window untouched.
+  require('./hotkey.js').setAction(() => { engine.hotkeyTeleport().catch(e => ignored('trade:hotkey-teleport', e)) })
+
   ipcMain.handle('trade:start-search', (_e, { itemId, league, slug, type }) =>
     engine.startSearch(itemId, league, slug, type))
   ipcMain.handle('trade:stop-search', (_e, { itemId }) => { engine.stopSearch(itemId); return { ok: true } })
+  // Sleep/resume and network changes leave sockets half-open: re-open every live search at once.
+  try {
+    const { powerMonitor } = require('electron')
+    powerMonitor.on('resume', () => { const n = engine.reconnectAll('resume'); if (n) console.log(`[trade] resume: reconnecting ${n} live search(es)`) })
+  } catch (e) { ignored('trade:power-monitor', e) }
   // Trading → Mods → Search on trade: what the site calls a mod and an item kind (EE2's data, read once).
   ipcMain.handle('mods:lookup', (_e, p) => require('./modsearch.js').lookup(p || {}))
   // Sales tab (roadmap batch 6): Merchant History through the user's session under policy trade-history.
@@ -84,8 +92,8 @@ function registerTrade(getWin, getBackendUrl) {
   ipcMain.handle('trade:relax-cancel', () => { relax.cancel(); return { ok: true } })
   ipcMain.handle('trade:listings-cancel', () => { fetchListings.cancel(); recheck.cancel(); return { ok: true } })
   ipcMain.handle('trade:query-price', (_e, p) => priceQuery(p || {}).catch(e => ({ ok: false, error: String(e && e.message || e) })))
-  ipcMain.handle('trade:teleport', async (_e, { token }) => {
-    try { return await engine.teleport(token) }
+  ipcMain.handle('trade:teleport', async (_e, { token, pingId }) => {
+    try { return await engine.teleport(token, pingId) }
     catch (e) { return { success: false, error: e.code || 'error', message: String(e.message || e), retryAfter: e.retryAfter } }
   })
 }

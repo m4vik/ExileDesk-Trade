@@ -4,7 +4,7 @@
 const { ignored } = require('./ignored.js')
 
 const BACKDROPS = {   // painted before the CSS loads
-  vault: '#191b22', ash: '#331f24', divinity: '#e9d2ae', sekhemas: '#101012', vaal: '#160d0c', azmeri: '#2f3640',
+  vault: '#0f1110', classic: '#191b22', ash: '#331f24', divinity: '#e9d2ae', sekhemas: '#101012', vaal: '#160d0c', azmeri: '#2f3640',
 }
 const BACKDROP_HEX = /^#[0-9a-f]{6}$/i
 

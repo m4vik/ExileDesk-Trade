@@ -17,7 +17,7 @@ const { keys, tables } = presetTables(css)
 const lintKeys = [...parseThemeBlocks(css).root.keys()].filter(k => !isNeverThemed(k))
 
 test('themeCss reads Vault (bare :root) and every preset block', () => {
-  assert.deepEqual(Object.keys(tables), ['vault', 'ash', 'divinity', 'sekhemas', 'vaal', 'azmeri'])
+  assert.deepEqual(Object.keys(tables), ['vault', 'classic', 'ash', 'divinity', 'sekhemas', 'vaal', 'azmeri'])
   assert.deepEqual(keys, lintKeys)
   // Spot-check the parser against the stylesheet itself (preset values are the owner's to change).
   const cssText = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')

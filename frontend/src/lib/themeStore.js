@@ -12,7 +12,8 @@ import { useStatus, onSettingsTheme, persistSettings } from './statusStore.js'
 import { TOKEN_KEYS, isCustomId, isLightTheme, validTable, sanitizeTable } from './themeDerive.js'
 
 export const THEMES = [
-  { id: 'vault', name: 'Vault' },
+  { id: 'vault', name: 'ExileDesk' },
+  { id: 'classic', name: 'Vault' },
   { id: 'ash', name: 'Ash' },
   { id: 'divinity', name: 'Divinity' },
   { id: 'sekhemas', name: 'Trial of the Sekhemas' },

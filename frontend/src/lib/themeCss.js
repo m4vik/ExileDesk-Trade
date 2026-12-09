@@ -1,4 +1,4 @@
-// Reads the theme presets out of styles.css text: the bare `:root` block (Vault) and every
+// Reads the theme presets out of styles.css text: the bare `:root` block (ExileDesk, id 'vault') and every
 // `:root[data-theme="x"]` block. Same block grammar as scripts/lint-style.mjs. Pure (no DOM,
 // no imports) so the builder, the exporter and the node tests share ONE reading of the CSS.
 

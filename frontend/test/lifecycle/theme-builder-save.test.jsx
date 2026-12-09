@@ -79,8 +79,8 @@ it('preserves both A edit and a newly created theme when clicking Create within 
   await settle()
 
   const saved = put.mock.calls.at(-1)[0].custom_themes
-  expect(saved.map(t => t.name)).toEqual(['Alpha Edited', 'Vault copy'])
-  expect(useTheme.getState().customs.map(t => t.name)).toEqual(['Alpha Edited', 'Vault copy'])
+  expect(saved.map(t => t.name)).toEqual(['Alpha Edited', 'ExileDesk copy'])
+  expect(useTheme.getState().customs.map(t => t.name)).toEqual(['Alpha Edited', 'ExileDesk copy'])
 })
 
 it('flushes A edit when deleting theme B within 800 ms, and cancels when deleting A itself', async () => {
@@ -158,5 +158,5 @@ it('flushes A edit on quit within 800 ms', async () => {
   await advance(100)
   fireEvent.click(screen.getByRole('button', { name: /^Create$/i }))
   expect(await act(async () => flushForQuit())).toBe(true)
-  expect(put.mock.calls.at(-1)[0].custom_themes.map(t => t.name)).toEqual(['Alpha Before Create Quit', 'Vault copy'])
+  expect(put.mock.calls.at(-1)[0].custom_themes.map(t => t.name)).toEqual(['Alpha Before Create Quit', 'ExileDesk copy'])
 })

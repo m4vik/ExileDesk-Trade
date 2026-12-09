@@ -1,24 +1,26 @@
 :root {
-  --bg: #0f1116;
-  --bg-2: #14171e;
-  --panel: #1b1f28;
-  --panel-2: #222734;
-  --panel-hi: #2a303f;
-  --surface-1: #16181d;
-  --surface-pop: #1c212c;
-  --line: #2b3040;
-  --line-strong: #3a4152;
-  --ink: #ece8dd;
-  --ink-2: #c8c4b8;
-  --muted: #8b91a1;
-  --gold: #d4ac52;
-  --gold-2: #e7c56b;
-  --gold-dim: #6b5722;
-  --gold-3: #b8862f;            /* deep gold — the far stop of the primary-button gradient */
-  --ink-on-gold: #1b1608;       /* text/ink sitting on a gold surface */
-  --card-gradient: linear-gradient(165deg, var(--panel-hi) -20%, var(--panel) 45%);   /* elevated card */
-  --gain: #6fce9f;
-  --loss: #e07a68;
+  /* ExileDesk (default): near-black warm stone like the game's panels; PoE gold only for the main
+     action, focus and the current place. Palette from ExileDesk v3 (src/ui/ui.css). */
+  --bg: #0f1110;
+  --bg-2: #131614;
+  --panel: #161917;
+  --panel-2: #1d211f;
+  --panel-hi: #242926;
+  --surface-1: #121413;
+  --surface-pop: #1a1d1b;
+  --line: #2a2f2c;
+  --line-strong: #3b413d;
+  --ink: #ebe8df;
+  --ink-2: #cfcbc0;
+  --muted: #a8ada8;
+  --gold: #d9b866;
+  --gold-2: #f0d48e;
+  --gold-dim: #6e5a2c;
+  --gold-3: #b8933f;            /* deep gold — the far stop of the primary-button gradient */
+  --ink-on-gold: #17120a;       /* text/ink sitting on a gold surface */
+  --card-gradient: linear-gradient(var(--panel), var(--panel));   /* flat card */
+  --gain: #8fd48a;
+  --loss: #f2967f;
   /* Fixed alert and embedded surface colours, shared by every preset. */
   --update-error: #e06b6b;
   --webview-bg: #0e0f13;
@@ -35,9 +37,9 @@
   --update-ready-end: #4f9e73;
   --afk: #e0a83a;
   --offline: #e8615f;
-  --live: #7fb4d9;
+  --live: #91bde3;
   --digest: #b39ddb;
-  --recipe: #e0b866;
+  --recipe: #e8b95c;
   /* Item rarity (content semantics on item cards + sale rows — GGG's colours, muted for the dark surface) */
   --rarity-normal: #c8c8c8;
   --rarity-magic: #8888ff;
@@ -46,23 +48,23 @@
   --rarity-gem: #1ba29b;
   --rarity-currency: #aa9e82;
   --radius: 6px;
-  --radius-lg: 12px;
+  --radius-lg: 10px;
   --shadow-1: 0 1px 2px rgba(0,0,0,.35);
   --shadow-2: 0 10px 34px rgba(0,0,0,.5);
   /* Channel triplets of the themed colours, for every rgba() alpha use below. A preset that
      changes --gold/--gain/--loss/--live/--digest MUST change these to match (lint:style checks). */
-  --accent-rgb: 212,172,82;
-  --gain-rgb: 111,206,159;
-  --loss-rgb: 224,122,104;
-  --live-rgb: 127,180,217;
+  --accent-rgb: 217,184,102;
+  --gain-rgb: 143,212,138;
+  --loss-rgb: 242,150,127;
+  --live-rgb: 145,189,227;
   --digest-rgb: 179,157,219;
-  --wash-rgb: 90,120,180;       /* the second body radial (ambient glow) */
-  --line-hover: #4b5265;
-  --backdrop: #191b22;          /* Electron paints this before CSS loads (desktop/src/main.js) */
+  --wash-rgb: 42,36,19;         /* the second body radial (ambient glow) — a barely-there warm cast */
+  --line-hover: #4a514c;
+  --backdrop: #0f1110;          /* Electron paints this before CSS loads (desktop/src/main.js) */
   --glow-gold: 0 0 0 1px rgba(var(--accent-rgb),.4), 0 10px 30px rgba(var(--accent-rgb),.14);
   --ease: cubic-bezier(.22,.61,.36,1);
-  --font: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;   /* a search string is read character by character */
+  --font: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;   /* a search string is read character by character */
   /* League-mechanic accents (the Stash tab), one per Currency Exchange category the game has. A group
      names its token after its category (lib/stash.js groupAccent); one the game adds later falls back to
      --muted. Only ever a 3px edge, the icon's glow and a faint header wash — never a number's colour.
@@ -76,6 +78,16 @@
 /* ---- Theme presets: COLOUR ONLY. Each block re-assigns every themed token (lint:style checks the set,
    the *-rgb triplets and WCAG contrast). Picked in Settings → Appearance; painted as <html data-theme>.
    Palettes derive from the owner's reference images — docs/ui-joy-plan.md §1.3. ---- */
+/* Vault — the original Arbiter default: blue-slate stone, gold accent */
+:root[data-theme="classic"] {
+  --bg: #0f1116; --bg-2: #14171e; --panel: #1b1f28; --panel-2: #222734; --panel-hi: #2a303f; --surface-1: #16181d; --surface-pop: #1c212c;
+  --line: #2b3040; --line-strong: #3a4152; --line-hover: #4b5265;
+  --ink: #ece8dd; --ink-2: #c8c4b8; --muted: #8b91a1;
+  --gold: #d4ac52; --gold-2: #e7c56b; --gold-dim: #6b5722; --gold-3: #b8862f; --ink-on-gold: #1b1608;
+  --gain: #6fce9f; --loss: #e07a68; --live: #7fb4d9; --digest: #b39ddb; --recipe: #e0b866;
+  --accent-rgb: 212,172,82; --gain-rgb: 111,206,159; --loss-rgb: 224,122,104; --live-rgb: 127,180,217; --digest-rgb: 179,157,219; --wash-rgb: 90,120,180;
+  --backdrop: #191b22;
+}
 /* the Pinnacle of Flame — owner-tuned 2026-09-18 in the custom theme builder: night-navy stone, ember-orange panels, white-hot ink, sulphur accent */
 :root[data-theme="ash"] {
   --bg: #131425; --bg-2: #211b29; --panel: #993905; --panel-2: #a74106; --panel-hi: #b54807; --surface-1: #3f2222; --surface-pop: #9f3c07;
@@ -1385,3 +1397,8 @@ code { background: var(--bg); padding: 1px 5px; border-radius: 3px; font-size: 1
 .ping-item-img { display: block; object-fit: contain; }
 .ping-folder { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ping-banner .pb-icon { flex: 0 0 auto; object-fit: contain; }
+
+/* Flip: the whole-number hints stay one line per side */
+.flip-hint { white-space: nowrap; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.flip-hint > .muted:first-child { display: inline-block; min-width: 3.2em; font-family: var(--font); }
+@media (max-width: 1100px) { .flip .flip-narrow-hide { display: none; } }

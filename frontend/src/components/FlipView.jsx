@@ -20,16 +20,23 @@ const COLS = [
   { key: 'high', label: 'Sell ≈', num: true, get: r => r.high, title: 'What it has sold for at the dear end (75th percentile of traded hours)' },
   { key: 'spread', label: 'Spread', num: true, get: r => r.spread_pct },
   { key: 'value', label: 'Traded / day', num: true, get: r => r.value_ref_per_day ?? -1 },
-  { key: 'hours', label: 'Hours', num: true, get: r => r.hours, title: 'Hours this market traded in the window' },
+  { key: 'hours', label: 'Hours', num: true, cls: 'flip-narrow-hide', get: r => r.hours, title: 'Hours this market traded in the window' },
   { key: 'conf', label: 'Price', get: r => ({ stable: 2, volatile: 1, few: 0 })[r.confidence?.label] ?? -1 },
 ]
 
 // "give 64 → get 19": the whole amounts to type into the exchange for that side.
-function Hint({ h, give, get }) {
+// One line per side, never wrapping; the deviation shows only when the amounts are not exact.
+function Hint({ side, h, give, get }) {
   const p = h?.short || h
-  if (!p) return <span className="muted">–</span>
-  const dev = Math.abs(p.dev_pct) < 0.005 ? 'exact' : `${p.dev_pct > 0 ? '+' : '−'}${Math.abs(p.dev_pct).toFixed(2)}%`
-  return <span title={`Enter ${p.give} for ${p.get} — ${dev} from the rate`}>{p.give} <Cur id={give} size={12} /> → {p.get} <Cur id={get} size={12} /> <span className="muted small">{dev}</span></span>
+  if (!p) return <div className="flip-hint"><span className="muted">{side}</span> –</div>
+  const exact = Math.abs(p.dev_pct) < 0.005
+  const dev = exact ? 'exact' : `${p.dev_pct > 0 ? '+' : '−'}${Math.abs(p.dev_pct).toFixed(2)}%`
+  return (
+    <div className="flip-hint" title={`${side}: enter ${p.give} for ${p.get} — ${dev} from the rate`}>
+      <span className="muted">{side}</span> {p.give} <Cur id={give} size={12} /> → {p.get} <Cur id={get} size={12} />
+      {!exact && <span className="muted"> {dev}</span>}
+    </div>
+  )
 }
 
 const key = (a, b) => [a, b].sort().join('|')
@@ -123,11 +130,11 @@ export default function FlipView() {
                   <tr>
                     <th aria-label="Watch" />
                     {COLS.map(c => (
-                      <th key={c.key} title={c.title} className={`${c.num ? 'num ' : ''}sortable ${sort.key === c.key ? 'sorted' : ''}`}
+                      <th key={c.key} title={c.title} className={`${c.cls ? c.cls + ' ' : ''}${c.num ? 'num ' : ''}sortable ${sort.key === c.key ? 'sorted' : ''}`}
                         aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         onClick={() => toggleSort(c.key)}>{c.label}{arrow(c.key)}</th>
                     ))}
-                    <th title="Whole amounts to type into the exchange (it takes integers only)">Enter to buy · to sell</th>
+                    <th title="Whole amounts to type into the exchange (it takes integers only)">Enter</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -143,9 +150,9 @@ export default function FlipView() {
                         <td className="num">{fmt.rate(r.high)}</td>
                         <td className="num"><b>{fmt.n(r.spread_pct, 1)}%</b></td>
                         <td className="num">{r.value_ref_per_day != null ? <Wealth v={r.value_ref_per_day} size={12} /> : '–'}</td>
-                        <td className="num">{r.hours}</td>
+                        <td className="num flip-narrow-hide">{r.hours}</td>
                         <td><ConfidenceBadge conf={r.confidence} /></td>
-                        <td className="small"><Hint h={r.buy_hint} give={r.quote} get={r.base} /> <span className="muted">·</span> <Hint h={r.sell_hint} give={r.base} get={r.quote} /></td>
+                        <td className="small"><Hint side="buy" h={r.buy_hint} give={r.quote} get={r.base} /><Hint side="sell" h={r.sell_hint} give={r.base} get={r.quote} /></td>
                       </tr>
                     )
                   })}
